@@ -345,25 +345,25 @@
 
         <div class="form-group">
           <label for="renda">Renda bruta mensal (familiar)</label>
-          <input type="text" id="renda" value="6.000,00" />
+          <input type="text" id="renda" value="0,00" placeholder="0,00" />
         </div>
 
         <div class="form-group">
           <label for="fgts">Saldo de FGTS para usar (opcional)</label>
-          <input type="text" id="fgts" value="5.200,00" />
+          <input type="text" id="fgts" value="0,00" placeholder="0,00" />
         </div>
 
         <div class="form-row form-group">
           <div>
             <label for="nascimento">Data de nascimento</label>
-            <input type="date" id="nascimento" value="1997-08-30" />
+            <input type="date" id="nascimento" value="" />
           </div>
           <div>
             <label for="prazo">Prazo (meses)</label>
-            <input type="number" id="prazo" value="420" min="12" max="420" />
+            <input type="number" id="prazo" value="" placeholder="Ex.: 420" min="12" max="420" />
           </div>
         </div>
-        <div class="sub-hint" id="infoIdadePrazo" style="margin-top: -10px; margin-bottom: 14px;"></div>
+        <div class="sub-hint" id="infoIdadePrazo" style="margin-top: -10px; margin-bottom: 14px;">Preencha a data de nascimento e o prazo</div>
 
         <div class="form-group">
           <label>Informar valor de avaliação do imóvel?</label>
@@ -372,7 +372,7 @@
             <button type="button" class="toggle-btn" data-val="nao">Não</button>
           </div>
           <div id="boxValorAvaliacao" style="margin-top: 10px;">
-            <input type="text" id="valorAvaliacao" value="308.000,00" />
+            <input type="text" id="valorAvaliacao" value="0,00" placeholder="0,00" />
             <div class="sub-hint">Limitado ao teto da faixa • financiamento até <span id="pctCotaTxt">80%</span> da avaliação</div>
           </div>
         </div>
@@ -405,7 +405,7 @@
         </div>
 
         <div class="result-panel">
-          <div class="faixa-header" id="resFaixaHeader">Faixa 3 • Limite de avaliação R$ 400.000,00</div>
+          <div class="faixa-header" id="resFaixaHeader">Faixa • Aguardando dados</div>
 
           <div class="hero-card">
             <span>Financiamento + Subsídio + FGTS</span>
@@ -442,18 +442,18 @@
           <div class="stat-grid">
             <div class="stat-card">
               <span>Prazo</span>
-              <strong id="resPrazo">420 meses</strong>
+              <strong id="resPrazo">0 meses</strong>
             </div>
             <div class="stat-card">
               <span>Idade</span>
-              <strong id="resIdade">29 anos</strong>
+              <strong id="resIdade">—</strong>
             </div>
           </div>
 
           <div class="stat-grid" style="margin-bottom: 0;">
             <div class="stat-card">
               <span id="lblJuros">Juros (c/ redutor)</span>
-              <strong id="resJuros">7,66% a.a.</strong>
+              <strong id="resJuros">0,00% a.a.</strong>
             </div>
             <div class="stat-card">
               <span id="lblParcela">Parcela morando (fixa)</span>
@@ -468,7 +468,7 @@
             <a id="btnWhatsapp" class="btn-whats" href="#" target="_blank" rel="noopener">
               💬 Fale com um especialista da Interlar Imóveis
             </a>
-            <button type="button" class="btn-pdf" onclick="window.print()">
+            <button type="button" class="btn-pdf" id="btnPdf">
               🖨️ Imprimir / Salvar Simulação em PDF
             </button>
           </div>
@@ -522,7 +522,9 @@
       informarAvaliacao: "sim",
       redutor: "sim",
       dependente: "nao",
-      sistema: "PRICE"
+      sistema: "PRICE",
+      dadosPreenchidos: false,
+      acaoConcluida: false
     };
 
     function parseBRL(str) {
@@ -543,9 +545,10 @@
     }
 
     function calcularIdade(dataNascStr) {
+      if (!dataNascStr) return null;
       const hoje = new Date();
       const nasc = new Date(dataNascStr + "T00:00:00");
-      if (isNaN(nasc.getTime())) return 30;
+      if (isNaN(nasc.getTime())) return null;
       let idade = hoje.getFullYear() - nasc.getFullYear();
       const m = hoje.getMonth() - nasc.getMonth();
       if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
@@ -553,7 +556,8 @@
     }
 
     function getTaxaMIP(idade) {
-      const item = REGRAS.tabelaMIP.find(t => idade <= t.idadeMax);
+      const idadeRef = idade || 30;
+      const item = REGRAS.tabelaMIP.find(t => idadeRef <= t.idadeMax);
       return item ? item.taxa : 0.00165;
     }
 
@@ -568,19 +572,26 @@
       });
     }
 
+    function atualizarStatusPreenchimento() {
+      const renda = parseBRL(document.getElementById("renda").value);
+      const fgts = parseBRL(document.getElementById("fgts").value);
+      const aval = parseBRL(document.getElementById("valorAvaliacao").value);
+      const nasc = document.getElementById("nascimento").value;
+      const prazo = document.getElementById("prazo").value;
+
+      if (renda > 0 || fgts > 0 || aval > 0 || nasc !== "" || prazo !== "") {
+        state.dadosPreenchidos = true;
+      }
+    }
+
     function calcular() {
       const cidadeKey = document.getElementById("cidade").value || "sp_capital";
       const cidadeInfo = REGRAS.tetosCidades[cidadeKey];
       const renda = parseBRL(document.getElementById("renda").value);
       const fgts = parseBRL(document.getElementById("fgts").value);
-      const idade = calcularIdade(document.getElementById("nascimento").value);
-      const prazoMaxIdade = Math.max(12, Math.min(REGRAS.parametrosGerais.prazoMaximoMeses, Math.floor((REGRAS.parametrosGerais.idadeMaximaTerminoAnos - idade) * 12)));
-
-      let prazoInput = parseInt(document.getElementById("prazo").value, 10) || 420;
-      const prazoEfetivo = Math.min(prazoInput, prazoMaxIdade);
-      const mip = getTaxaMIP(idade);
-
-      document.getElementById("infoIdadePrazo").textContent = `${idade} anos • prazo máximo ${prazoMaxIdade} meses • seguro MIP ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.`;
+      const nascStr = document.getElementById("nascimento").value;
+      const idade = calcularIdade(nascStr);
+      const prazoRaw = parseInt(document.getElementById("prazo").value, 10);
 
       let faixa = REGRAS.faixasRenda.find(f => renda <= f.rendaMaxima) || {
         id: "sbpe",
@@ -603,6 +614,15 @@
       }
       const taxaMensal = taxaAnual / 12;
 
+      const mip = getTaxaMIP(idade);
+      const idadeExibicao = idade !== null ? idade : 30;
+      const prazoMaxIdade = Math.max(12, Math.min(REGRAS.parametrosGerais.prazoMaximoMeses, Math.floor((REGRAS.parametrosGerais.idadeMaximaTerminoAnos - idadeExibicao) * 12)));
+      const prazoEfetivo = prazoRaw > 0 ? Math.min(prazoRaw, prazoMaxIdade) : 0;
+
+      document.getElementById("infoIdadePrazo").textContent = idade !== null
+        ? `${idade} anos • prazo máximo ${prazoMaxIdade} meses • seguro MIP ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.`
+        : `Prazo máximo até ${REGRAS.parametrosGerais.prazoMaximoMeses} meses • seguro MIP base ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.`;
+
       let subsidio = 0;
       if (faixa.subsidioMaximo > 0 && renda > 0) {
         const fatorRenda = Math.max(0, 1 - (renda / 4700));
@@ -622,11 +642,13 @@
       const parcelaLiquidaDisponivel = Math.max(0, parcelaMaxima - taxaAdmin - dfiValor);
 
       let capTabela = 0;
-      if (state.sistema === "PRICE") {
-        const fatorPrice = (taxaMensal * Math.pow(1 + taxaMensal, prazoEfetivo)) / (Math.pow(1 + taxaMensal, prazoEfetivo) - 1);
-        capTabela = parcelaLiquidaDisponivel / (fatorPrice + mip);
-      } else {
-        capTabela = parcelaLiquidaDisponivel / ((1 / prazoEfetivo) + taxaMensal + mip);
+      if (renda > 0 && prazoEfetivo > 0) {
+        if (state.sistema === "PRICE") {
+          const fatorPrice = (taxaMensal * Math.pow(1 + taxaMensal, prazoEfetivo)) / (Math.pow(1 + taxaMensal, prazoEfetivo) - 1);
+          capTabela = parcelaLiquidaDisponivel / (fatorPrice + mip);
+        } else {
+          capTabela = parcelaLiquidaDisponivel / ((1 / prazoEfetivo) + taxaMensal + mip);
+        }
       }
 
       const cotaMax = REGRAS.parametrosGerais.cotaMaximaFinanciamento;
@@ -644,30 +666,36 @@
       }
 
       let parcelaReal = 0;
-      if (state.sistema === "PRICE") {
-        const pmt = financiamentoFinal * ((taxaMensal * Math.pow(1 + taxaMensal, prazoEfetivo)) / (Math.pow(1 + taxaMensal, prazoEfetivo) - 1));
-        parcelaReal = pmt + (financiamentoFinal * mip) + dfiValor + taxaAdmin;
-      } else {
-        const amort = financiamentoFinal / prazoEfetivo;
-        const juros1 = financiamentoFinal * taxaMensal;
-        parcelaReal = amort + juros1 + (financiamentoFinal * mip) + dfiValor + taxaAdmin;
+      if (financiamentoFinal > 0 && prazoEfetivo > 0) {
+        if (state.sistema === "PRICE") {
+          const pmt = financiamentoFinal * ((taxaMensal * Math.pow(1 + taxaMensal, prazoEfetivo)) / (Math.pow(1 + taxaMensal, prazoEfetivo) - 1));
+          parcelaReal = pmt + (financiamentoFinal * mip) + dfiValor + taxaAdmin;
+        } else {
+          const amort = financiamentoFinal / prazoEfetivo;
+          const juros1 = financiamentoFinal * taxaMensal;
+          parcelaReal = amort + juros1 + (financiamentoFinal * mip) + dfiValor + taxaAdmin;
+        }
       }
 
       const poderCompraTotal = financiamentoFinal + subsidio + fgts;
       const entradaEstimada = Math.max(0, avaliacaoConsiderada - poderCompraTotal);
 
-      document.getElementById("resFaixaHeader").textContent = `${faixa.nome} • Limite de avaliação ${formatBRL(tetoAvaliacao)}`;
+      document.getElementById("resFaixaHeader").textContent = renda > 0
+        ? `${faixa.nome} • Limite de avaliação ${formatBRL(tetoAvaliacao)}`
+        : `Simulação zerada • Limite de avaliação ${formatBRL(tetoAvaliacao)}`;
       document.getElementById("resTotalPoderCompra").textContent = formatBRL(poderCompraTotal);
 
       const boxAlerta = document.getElementById("boxAlertaAvaliacao");
       if (state.informarAvaliacao === "sim") {
         boxAlerta.style.display = "block";
         document.getElementById("resAvaliacaoConsiderada").textContent = formatBRL(avaliacaoConsiderada);
-        document.getElementById("resAvisoCota").innerHTML = limitadoPorCota
-          ? `⚠️ Financiamento limitado a ${Math.round(cotaMax * 100)}% da avaliação (tabela permitiria ${formatBRL(capTabela)})`
-          : `✅ Dentro do limite de ${Math.round(cotaMax * 100)}% do valor de avaliação`;
+        document.getElementById("resAvisoCota").innerHTML = valAvalInput <= 0
+          ? `Informe o valor de avaliação do imóvel para calcular a entrada`
+          : (limitadoPorCota
+            ? `⚠️ Financiamento limitado a ${Math.round(cotaMax * 100)}% da avaliação (tabela permitiria ${formatBRL(capTabela)})`
+            : `✅ Dentro do limite de ${Math.round(cotaMax * 100)}% do valor de avaliação`);
         document.getElementById("cardEntrada").style.display = "block";
-        document.getElementById("resEntrada").textContent = formatBRL(entradaEstimada);
+        document.getElementById("resEntrada").textContent = valAvalInput > 0 ? formatBRL(entradaEstimada) : "R$ 0,00";
       } else {
         boxAlerta.style.display = "none";
         document.getElementById("cardEntrada").style.display = "none";
@@ -677,7 +705,7 @@
       document.getElementById("resSubsidio").textContent = formatBRL(subsidio);
       document.getElementById("resFgts").textContent = formatBRL(fgts);
       document.getElementById("resPrazo").textContent = `${prazoEfetivo} meses`;
-      document.getElementById("resIdade").textContent = `${idade} anos`;
+      document.getElementById("resIdade").textContent = idade !== null ? `${idade} anos` : "—";
       document.getElementById("lblJuros").textContent = state.redutor === "sim" ? "Juros (c/ redutor)" : "Juros (s/ redutor)";
       document.getElementById("resJuros").textContent = `${(taxaAnual * 100).toFixed(2).replace(".", ",")}% a.a.`;
       document.getElementById("lblParcela").textContent = state.sistema === "PRICE" ? "Parcela morando (fixa)" : "1ª Parcela (decrescente)";
@@ -688,7 +716,7 @@
         • Comprometimento máximo de renda (30%): <strong>${formatBRL(parcelaMaxima)}</strong><br/>
         • Capacidade pura pela renda (${state.sistema}): <strong>${formatBRL(capTabela)}</strong><br/>
         • Teto de cota (${Math.round(cotaMax * 100)}% da avaliação): <strong>${formatBRL(limiteCota)}</strong><br/>
-        • Seguros + Taxa Admin estimados na 1ª parcela: <strong>${formatBRL((financiamentoFinal * mip) + dfiValor + taxaAdmin)}</strong><br/>
+        • Seguros + Taxa Admin estimados na 1ª parcela: <strong>${formatBRL(financiamentoFinal > 0 ? (financiamentoFinal * mip) + dfiValor + taxaAdmin : 0)}</strong><br/>
         • Base de cálculo atualizada em: <strong>${REGRAS.ultimaAtualizacao}</strong>
       `;
 
@@ -701,7 +729,7 @@
         `• *Financiamento:* ${formatBRL(financiamentoFinal)}`,
         `• *Subsídio + FGTS:* ${formatBRL(subsidio + fgts)}`,
         `• *Poder de Compra Total:* ${formatBRL(poderCompraTotal)}`,
-        state.informarAvaliacao === "sim" ? `• *Entrada Estimada:* ${formatBRL(entradaEstimada)}` : ``,
+        state.informarAvaliacao === "sim" && valAvalInput > 0 ? `• *Entrada Estimada:* ${formatBRL(entradaEstimada)}` : ``,
         `• *Parcela Estimada:* ${formatBRL(parcelaReal)}`
       ].filter(Boolean).join("\n");
 
@@ -742,16 +770,38 @@
 
     ["renda", "fgts", "valorAvaliacao"].forEach(id => {
       const el = document.getElementById(id);
-      el.addEventListener("input", () => { maskCurrencyInput(el); calcular(); });
+      el.addEventListener("input", () => {
+        maskCurrencyInput(el);
+        atualizarStatusPreenchimento();
+        calcular();
+      });
     });
 
     ["cidade", "nascimento", "prazo"].forEach(id => {
-      document.getElementById(id).addEventListener("change", calcular);
-      document.getElementById(id).addEventListener("input", calcular);
+      const el = document.getElementById(id);
+      el.addEventListener("change", () => { atualizarStatusPreenchimento(); calcular(); });
+      el.addEventListener("input", () => { atualizarStatusPreenchimento(); calcular(); });
     });
 
     document.getElementById("btnInvestor").addEventListener("click", () => {
       document.getElementById("boxInvestor").classList.toggle("open");
+    });
+
+    document.getElementById("btnWhatsapp").addEventListener("click", () => {
+      state.acaoConcluida = true;
+    });
+
+    document.getElementById("btnPdf").addEventListener("click", () => {
+      state.acaoConcluida = true;
+      window.print();
+    });
+
+    window.addEventListener("beforeunload", (e) => {
+      if (state.dadosPreenchidos && !state.acaoConcluida) {
+        e.preventDefault();
+        e.returnValue = "Você perderá as informações preenchidas na simulação se sair ou atualizar agora. Imprima em PDF ou fale no WhatsApp antes de sair.";
+        return e.returnValue;
+      }
     });
 
     carregarRegrasExternas();
