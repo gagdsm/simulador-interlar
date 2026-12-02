@@ -1,0 +1,33 @@
+name: Atualizar Regras Caixa MCMV
+
+on:
+  schedule:
+    # Roda toda segunda-feira às 08:00 (horário de Brasília / 11:00 UTC)
+    - cron: '0 11 * * 1'
+  workflow_dispatch: # Permite rodar manualmente com 1 clique
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verificar atualizações MCMV
+        run: python atualizar_regras.py
+
+      - name: Salvar alterações se houver mudança
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action MCMV"
+          git add regras-mcmv.json
+          git diff --staged --quiet || git commit -m "chore: atualiza regras MCMV Caixa"
+          git push
