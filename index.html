@@ -360,10 +360,10 @@
           </div>
           <div>
             <label for="prazo">Prazo (meses)</label>
-            <input type="number" id="prazo" value="" placeholder="Ex.: 420" min="12" max="420" />
+            <input type="number" id="prazo" value="" placeholder="Automático (120 a 420)" min="120" max="420" />
           </div>
         </div>
-        <div class="sub-hint" id="infoIdadePrazo" style="margin-top: -10px; margin-bottom: 14px;">Preencha a data de nascimento e o prazo</div>
+        <div class="sub-hint" id="infoIdadePrazo" style="margin-top: -10px; margin-bottom: 14px;">Deixe o prazo em branco para calcular automaticamente pela idade (mín. 120 e máx. 420 meses)</div>
 
         <div class="form-group">
           <label>Informar valor de avaliação do imóvel?</label>
@@ -483,6 +483,8 @@
 
   <script>
     const WHATSAPP_NUMBER = "5511993983496";
+    const PRAZO_MINIMO = 120;
+    const PRAZO_MAXIMO = 420;
 
     let REGRAS = {
       ultimaAtualizacao: "2026-12-02",
@@ -555,6 +557,13 @@
       return Math.max(18, Math.min(80, idade));
     }
 
+    function calcularPrazoPorIdade(idade) {
+      const idadeRef = idade !== null ? idade : 30;
+      const tetoParametro = Math.min(PRAZO_MAXIMO, REGRAS.parametrosGerais.prazoMaximoMeses || PRAZO_MAXIMO);
+      const mesesPorIdade = Math.floor((REGRAS.parametrosGerais.idadeMaximaTerminoAnos - idadeRef) * 12);
+      return Math.max(PRAZO_MINIMO, Math.min(tetoParametro, mesesPorIdade));
+    }
+
     function getTaxaMIP(idade) {
       const idadeRef = idade || 30;
       const item = REGRAS.tabelaMIP.find(t => idadeRef <= t.idadeMax);
@@ -591,7 +600,19 @@
       const fgts = parseBRL(document.getElementById("fgts").value);
       const nascStr = document.getElementById("nascimento").value;
       const idade = calcularIdade(nascStr);
+      const prazoSugeridoIdade = calcularPrazoPorIdade(idade);
       const prazoRaw = parseInt(document.getElementById("prazo").value, 10);
+      const prazoEmBranco = isNaN(prazoRaw) || prazoRaw <= 0;
+
+      const prazoEfetivo = prazoEmBranco
+        ? prazoSugeridoIdade
+        : Math.max(PRAZO_MINIMO, Math.min(prazoRaw, prazoSugeridoIdade));
+
+      const mip = getTaxaMIP(idade);
+
+      document.getElementById("infoIdadePrazo").textContent = prazoEmBranco
+        ? `Prazo automático pela idade: ${prazoEfetivo} meses (mín. ${PRAZO_MINIMO} / máx. ${PRAZO_MAXIMO} • MIP ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.)`
+        : `${idade !== null ? idade + " anos • " : ""}Prazo informado: ${prazoEfetivo} meses (limites: ${PRAZO_MINIMO} a ${prazoSugeridoIdade} meses • MIP ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.)`;
 
       let faixa = REGRAS.faixasRenda.find(f => renda <= f.rendaMaxima) || {
         id: "sbpe",
@@ -613,15 +634,6 @@
         taxaAnual = Math.max(0.04, taxaAnual - REGRAS.parametrosGerais.redutorCotistaFGTS);
       }
       const taxaMensal = taxaAnual / 12;
-
-      const mip = getTaxaMIP(idade);
-      const idadeExibicao = idade !== null ? idade : 30;
-      const prazoMaxIdade = Math.max(12, Math.min(REGRAS.parametrosGerais.prazoMaximoMeses, Math.floor((REGRAS.parametrosGerais.idadeMaximaTerminoAnos - idadeExibicao) * 12)));
-      const prazoEfetivo = prazoRaw > 0 ? Math.min(prazoRaw, prazoMaxIdade) : 0;
-
-      document.getElementById("infoIdadePrazo").textContent = idade !== null
-        ? `${idade} anos • prazo máximo ${prazoMaxIdade} meses • seguro MIP ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.`
-        : `Prazo máximo até ${REGRAS.parametrosGerais.prazoMaximoMeses} meses • seguro MIP base ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.`;
 
       let subsidio = 0;
       if (faixa.subsidioMaximo > 0 && renda > 0) {
@@ -716,6 +728,7 @@
         • Comprometimento máximo de renda (30%): <strong>${formatBRL(parcelaMaxima)}</strong><br/>
         • Capacidade pura pela renda (${state.sistema}): <strong>${formatBRL(capTabela)}</strong><br/>
         • Teto de cota (${Math.round(cotaMax * 100)}% da avaliação): <strong>${formatBRL(limiteCota)}</strong><br/>
+        • Prazo aplicado (${prazoEmBranco ? "automático pela idade" : "informado"}): <strong>${prazoEfetivo} meses</strong><br/>
         • Seguros + Taxa Admin estimados na 1ª parcela: <strong>${formatBRL(financiamentoFinal > 0 ? (financiamentoFinal * mip) + dfiValor + taxaAdmin : 0)}</strong><br/>
         • Base de cálculo atualizada em: <strong>${REGRAS.ultimaAtualizacao}</strong>
       `;
