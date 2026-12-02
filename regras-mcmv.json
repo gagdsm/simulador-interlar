@@ -1,0 +1,67 @@
+{
+  "ultimaAtualizacao": "2026-12-02",
+  "fonte": "Regras MCMV / FGTS - Caixa Econômica Federal",
+  "parametrosGerais": {
+    "comprometimentoMaximoRenda": 0.30,
+    "cotaMaximaFinanciamento": 0.80,
+    "idadeMaximaTerminoAnos": 80.5,
+    "prazoMaximoMeses": 420,
+    "taxaAdministracaoMensal": 25.00,
+    "dfiPercentualMensal": 0.00008,
+    "redutorCotistaFGTS": 0.005
+  },
+  "tetosCidades": {
+    "sp_capital": {
+      "nome": "São Paulo - SP",
+      "tetoFaixa1e2": 275000,
+      "tetoFaixa3": 400000
+    },
+    "grande_sp": {
+      "nome": "Grande São Paulo / Regiões Metropolitanas",
+      "tetoFaixa1e2": 265000,
+      "tetoFaixa3": 400000
+    },
+    "interior_sp": {
+      "nome": "Demais Cidades - SP",
+      "tetoFaixa1e2": 230000,
+      "tetoFaixa3": 400000
+    }
+  },
+  "faixasRenda": [
+    {
+      "id": "faixa1",
+      "nome": "Faixa 1",
+      "rendaMaxima": 2850,
+      "jurosNominalAnual": 0.045,
+      "subsidioMaximo": 55000,
+      "cobraTaxaAdmin": true
+    },
+    {
+      "id": "faixa2",
+      "nome": "Faixa 2",
+      "rendaMaxima": 4700,
+      "jurosNominalAnual": 0.055,
+      "subsidioMaximo": 35000,
+      "cobraTaxaAdmin": true
+    },
+    {
+      "id": "faixa3",
+      "nome": "Faixa 3",
+      "rendaMaxima": 8600,
+      "jurosNominalAnual": 0.0816,
+      "subsidioMaximo": 0,
+      "cobraTaxaAdmin": false
+    }
+  ],
+  "tabelaMIP": [
+    { "idadeMax": 25, "taxa": 0.000075 },
+    { "idadeMax": 30, "taxa": 0.000096 },
+    { "idadeMax": 35, "taxa": 0.000130 },
+    { "idadeMax": 40, "taxa": 0.000185 },
+    { "idadeMax": 45, "taxa": 0.000270 },
+    { "idadeMax": 50, "taxa": 0.000410 },
+    { "idadeMax": 55, "taxa": 0.000630 },
+    { "idadeMax": 60, "taxa": 0.000980 },
+    { "idadeMax": 85, "taxa": 0.001650 }
+  ]
+}
