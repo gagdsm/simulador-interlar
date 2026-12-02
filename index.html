@@ -38,6 +38,10 @@
       border: 1px solid var(--border);
     }
 
+    .print-logo {
+      display: none;
+    }
+
     .header {
       background: var(--primary);
       color: #fff;
@@ -292,6 +296,23 @@
     @media print {
       body { background: #fff; padding: 0; }
       .container { box-shadow: none; border: none; max-width: 100%; }
+      .print-logo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 24px 12px;
+        border-bottom: 2px solid var(--primary);
+      }
+      .print-logo img {
+        max-height: 48px;
+        width: auto;
+        object-fit: contain;
+      }
+      .print-logo span {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        font-weight: 600;
+      }
       .actions, .toggle-group, .badge-update { display: none !important; }
       .investor-box { display: block !important; }
       .grid { grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -300,6 +321,11 @@
 </head>
 <body>
   <div class="container">
+    <div class="print-logo">
+      <img src="https://cdn-img-src.imobibrasil.app.br/bea4f12367ab9b4ab86ad348f3f2d39ead4d536c/logos/logo_site/202111031607275862.png" alt="Interlar Imóveis" />
+      <span>Simulação de Financiamento • Interlar Imóveis</span>
+    </div>
+
     <div class="header">
       <div>
         <h1>Simulador de Financiamento Habitacional</h1>
@@ -458,7 +484,6 @@
   <script>
     const WHATSAPP_NUMBER = "5511993983496";
 
-    // Fallback caso regras-mcmv.json ainda não esteja publicado
     let REGRAS = {
       ultimaAtualizacao: "2026-12-02",
       parametrosGerais: {
@@ -557,7 +582,6 @@
 
       document.getElementById("infoIdadePrazo").textContent = `${idade} anos • prazo máximo ${prazoMaxIdade} meses • seguro MIP ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.`;
 
-      // Identificar faixa
       let faixa = REGRAS.faixasRenda.find(f => renda <= f.rendaMaxima) || {
         id: "sbpe",
         nome: "Acima Faixa 3 (SBPE)",
@@ -573,14 +597,12 @@
         <span style="font-size:0.76rem;color:#3b82f6;">Faixa 3: ${formatBRL(cidadeInfo.tetoFaixa3)} • Faixas 1 e 2 em ${cidadeInfo.nome}: ${formatBRL(cidadeInfo.tetoFaixa1e2)}</span>
       `;
 
-      // Juros
       let taxaAnual = faixa.jurosNominalAnual;
       if (state.redutor === "sim" && faixa.id !== "sbpe") {
         taxaAnual = Math.max(0.04, taxaAnual - REGRAS.parametrosGerais.redutorCotistaFGTS);
       }
       const taxaMensal = taxaAnual / 12;
 
-      // Subsídio estimado
       let subsidio = 0;
       if (faixa.subsidioMaximo > 0 && renda > 0) {
         const fatorRenda = Math.max(0, 1 - (renda / 4700));
@@ -588,11 +610,9 @@
         subsidio = Math.round(faixa.subsidioMaximo * fatorRenda * fatorDep);
       }
 
-      // Parcela máxima permitida (30% da renda)
       const parcelaMaxima = renda * REGRAS.parametrosGerais.comprometimentoMaximoRenda;
       const taxaAdmin = faixa.cobraTaxaAdmin ? REGRAS.parametrosGerais.taxaAdministracaoMensal : 0;
 
-      // Valor de avaliação
       const valAvalInput = parseBRL(document.getElementById("valorAvaliacao").value);
       const avaliacaoConsiderada = state.informarAvaliacao === "sim"
         ? Math.min(valAvalInput, tetoAvaliacao)
@@ -601,17 +621,14 @@
       const dfiValor = avaliacaoConsiderada * REGRAS.parametrosGerais.dfiPercentualMensal;
       const parcelaLiquidaDisponivel = Math.max(0, parcelaMaxima - taxaAdmin - dfiValor);
 
-      // Capacidade de financiamento pela tabela (renda)
       let capTabela = 0;
       if (state.sistema === "PRICE") {
         const fatorPrice = (taxaMensal * Math.pow(1 + taxaMensal, prazoEfetivo)) / (Math.pow(1 + taxaMensal, prazoEfetivo) - 1);
         capTabela = parcelaLiquidaDisponivel / (fatorPrice + mip);
       } else {
-        // SAC: 1ª parcela = PV/n + PV*i + PV*mip
         capTabela = parcelaLiquidaDisponivel / ((1 / prazoEfetivo) + taxaMensal + mip);
       }
 
-      // Limite pela cota (80% da avaliação)
       const cotaMax = REGRAS.parametrosGerais.cotaMaximaFinanciamento;
       const limiteCota = avaliacaoConsiderada * cotaMax;
 
@@ -626,7 +643,6 @@
         limitadoPorCota = true;
       }
 
-      // Recalcula parcela real com o financiamento efetivo
       let parcelaReal = 0;
       if (state.sistema === "PRICE") {
         const pmt = financiamentoFinal * ((taxaMensal * Math.pow(1 + taxaMensal, prazoEfetivo)) / (Math.pow(1 + taxaMensal, prazoEfetivo) - 1));
@@ -640,7 +656,6 @@
       const poderCompraTotal = financiamentoFinal + subsidio + fgts;
       const entradaEstimada = Math.max(0, avaliacaoConsiderada - poderCompraTotal);
 
-      // Atualizar UI
       document.getElementById("resFaixaHeader").textContent = `${faixa.nome} • Limite de avaliação ${formatBRL(tetoAvaliacao)}`;
       document.getElementById("resTotalPoderCompra").textContent = formatBRL(poderCompraTotal);
 
@@ -668,7 +683,6 @@
       document.getElementById("lblParcela").textContent = state.sistema === "PRICE" ? "Parcela morando (fixa)" : "1ª Parcela (decrescente)";
       document.getElementById("resParcela").textContent = formatBRL(parcelaReal);
 
-      // Infos Investidor / Corretor
       document.getElementById("boxInvestor").innerHTML = `
         <strong>Parâmetros Técnicos da Operação:</strong><br/>
         • Comprometimento máximo de renda (30%): <strong>${formatBRL(parcelaMaxima)}</strong><br/>
@@ -678,7 +692,6 @@
         • Base de cálculo atualizada em: <strong>${REGRAS.ultimaAtualizacao}</strong>
       `;
 
-      // Link WhatsApp Interlar Imóveis
       const msg = [
         `Olá! Fiz uma simulação no site da *Interlar Imóveis* e gostaria de falar com um especialista:`,
         ``,
@@ -715,14 +728,11 @@
           REGRAS = await res.json();
           document.getElementById("badgeSync").textContent = `Base Caixa: ${REGRAS.ultimaAtualizacao}`;
         }
-      } catch (e) {
-        // Mantém fallback local silenciosamente
-      }
+      } catch (e) {}
       popularCidades();
       calcular();
     }
 
-    // Inicialização
     bindToggles("toggleAvaliacao", "informarAvaliacao", (val) => {
       document.getElementById("boxValorAvaliacao").style.display = val === "sim" ? "block" : "none";
     });
