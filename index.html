@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Financiamento MCMV | Interlar Imóveis</title>
+  <style>
+    :root {
+      --primary: #005ca9;
+      --primary-dark: #004480;
+      --accent: #f39200;
+      --accent-bg: #fff8eb;
+      --bg-page: #f4f7fb;
+      --card-bg: #ffffff;
+      --border: #dce4ee;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --whatsapp: #25d366;
+      --whatsapp-dark: #1ebe5d;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0, 40, 85, 0.08);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .header p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    .badge-update {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      padding: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .grid { grid-template-columns: 1fr; padding: 16px; }
+    }
+
+    .form-group { margin-bottom: 16px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      color: var(--text-main);
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 92, 169, 0.12);
+    }
+
+    .hint-box {
+      background: #eef5fc;
+      border: 1px solid #cfe2f7;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: #1e40af;
+      margin-top: 6px;
+    }
+
+    .sub-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Coluna de Resultados */
+    .result-panel {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .faixa-header {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .hero-card {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+
+    .hero-card span {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      opacity: 0.95;
+    }
+
+    .hero-card strong {
+      display: block;
+      font-size: 1.85rem;
+      margin-top: 4px;
+      letter-spacing: -0.5px;
+    }
+
+    .alert-card {
+      background: var(--accent-bg);
+      border: 1px solid #f7c97e;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .alert-card .label { font-size: 0.8rem; color: #7c4a03; }
+    .alert-card .val { font-size: 1.15rem; font-weight: 700; color: var(--primary); margin: 2px 0; }
+    .alert-card .warn { font-size: 0.8rem; color: #92400e; font-weight: 600; margin-top: 4px; }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+
+    .stat-card.full { grid-column: 1 / -1; }
+    .stat-card span { display: block; font-size: 0.78rem; color: var(--text-muted); }
+    .stat-card strong { display: block; font-size: 1.12rem; color: var(--primary); margin-top: 3px; }
+
+    .investor-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px;
+      background: #fff;
+      border: 1.5px dashed #93c5fd;
+      border-radius: 10px;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .investor-box {
+      display: none;
+      margin-top: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    .investor-box.open { display: block; }
+
+    .actions {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .btn-whats {
+      background: var(--whatsapp);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-whats:hover { background: var(--whatsapp-dark); }
+
+    .btn-pdf {
+      background: #fff;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-pdf:hover { background: #eef5fc; }
+
+    .disclaimer {
+      padding: 12px 24px 18px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Estilos exclusivos para Impressão / PDF */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; border: none; max-width: 100%; }
+      .actions, .toggle-group, .badge-update { display: none !important; }
+      .investor-box { display: block !important; }
+      .grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Simulador de Financiamento Habitacional</h1>
+        <p>Minha Casa Minha Vida • Interlar Imóveis</p>
+      </div>
+      <div class="badge-update" id="badgeSync">Regras Caixa Atualizadas</div>
+    </div>
+
+    <div class="grid">
+      <!-- COLUNA DE ENTRADA -->
+      <div>
+        <div class="form-group">
+          <label for="cidade">Cidade do imóvel</label>
+          <select id="cidade"></select>
+          <div class="hint-box" id="infoTetoCidade"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="renda">Renda bruta mensal (familiar)</label>
+          <input type="text" id="renda" value="6.000,00" />
+        </div>
+
+        <div class="form-group">
+          <label for="fgts">Saldo de FGTS para usar (opcional)</label>
+          <input type="text" id="fgts" value="5.200,00" />
+        </div>
+
+        <div class="form-row form-group">
+          <div>
+            <label for="nascimento">Data de nascimento</label>
+            <input type="date" id="nascimento" value="1997-08-30" />
+          </div>
+          <div>
+            <label for="prazo">Prazo (meses)</label>
+            <input type="number" id="prazo" value="420" min="12" max="420" />
+          </div>
+        </div>
+        <div class="sub-hint" id="infoIdadePrazo" style="margin-top: -10px; margin-bottom: 14px;"></div>
+
+        <div class="form-group">
+          <label>Informar valor de avaliação do imóvel?</label>
+          <div class="toggle-group" id="toggleAvaliacao">
+            <button type="button" class="toggle-btn active" data-val="sim">Sim</button>
+            <button type="button" class="toggle-btn" data-val="nao">Não</button>
+          </div>
+          <div id="boxValorAvaliacao" style="margin-top: 10px;">
+            <input type="text" id="valorAvaliacao" value="308.000,00" />
+            <div class="sub-hint">Limitado ao teto da faixa • financiamento até <span id="pctCotaTxt">80%</span> da avaliação</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Possui 36 meses de registro em CTPS (FGTS)?</label>
+          <div class="toggle-group" id="toggleRedutor">
+            <button type="button" class="toggle-btn active" data-val="sim">Sim • com redutor</button>
+            <button type="button" class="toggle-btn" data-val="nao">Não • sem redutor</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Possui dependente ou segundo proponente?</label>
+          <div class="toggle-group" id="toggleDependente">
+            <button type="button" class="toggle-btn" data-val="sim">Sim</button>
+            <button type="button" class="toggle-btn active" data-val="nao">Não</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUNA DE RESULTADOS -->
+      <div>
+        <div class="form-group">
+          <label>Sistema de amortização</label>
+          <div class="toggle-group" id="toggleSistema">
+            <button type="button" class="toggle-btn" data-val="SAC">SAC</button>
+            <button type="button" class="toggle-btn active" data-val="PRICE">PRICE</button>
+          </div>
+        </div>
+
+        <div class="result-panel">
+          <div class="faixa-header" id="resFaixaHeader">Faixa 3 • Limite de avaliação R$ 400.000,00</div>
+
+          <div class="hero-card">
+            <span>Financiamento + Subsídio + FGTS</span>
+            <strong id="resTotalPoderCompra">R$ 0,00</strong>
+          </div>
+
+          <div class="alert-card" id="boxAlertaAvaliacao">
+            <div class="label">Valor de avaliação considerado</div>
+            <div class="val" id="resAvaliacaoConsiderada">R$ 0,00</div>
+            <div class="warn" id="resAvisoCota"></div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span>Financiamento</span>
+              <strong id="resFinanciamento">R$ 0,00</strong>
+            </div>
+            <div class="stat-card">
+              <span>Subsídio estimado</span>
+              <strong id="resSubsidio">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="stat-card full" style="margin-bottom: 10px;">
+            <span>FGTS</span>
+            <strong id="resFgts">R$ 0,00</strong>
+          </div>
+
+          <div class="stat-card full" style="margin-bottom: 10px;" id="cardEntrada">
+            <span>Entrada estimada (avaliação − total)</span>
+            <strong id="resEntrada">R$ 0,00</strong>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span>Prazo</span>
+              <strong id="resPrazo">420 meses</strong>
+            </div>
+            <div class="stat-card">
+              <span>Idade</span>
+              <strong id="resIdade">29 anos</strong>
+            </div>
+          </div>
+
+          <div class="stat-grid" style="margin-bottom: 0;">
+            <div class="stat-card">
+              <span id="lblJuros">Juros (c/ redutor)</span>
+              <strong id="resJuros">7,66% a.a.</strong>
+            </div>
+            <div class="stat-card">
+              <span id="lblParcela">Parcela morando (fixa)</span>
+              <strong id="resParcela">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <button type="button" class="investor-btn" id="btnInvestor">🏢 Infos Investidor & Detalhes Técnicos ▼</button>
+          <div class="investor-box" id="boxInvestor"></div>
+
+          <div class="actions">
+            <a id="btnWhatsapp" class="btn-whats" href="#" target="_blank" rel="noopener">
+              💬 Fale com um especialista da Interlar Imóveis
+            </a>
+            <button type="button" class="btn-pdf" onclick="window.print()">
+              🖨️ Imprimir / Salvar Simulação em PDF
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      * Simulação estimativa baseada nas diretrizes vigentes do programa Minha Casa Minha Vida / FGTS (TR não inclusa). Valores sujeitos à aprovação de crédito, análise documental e engenharia da Caixa Econômica Federal.
+    </div>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "5511993983496";
+
+    // Fallback caso regras-mcmv.json ainda não esteja publicado
+    let REGRAS = {
+      ultimaAtualizacao: "2026-12-02",
+      parametrosGerais: {
+        comprometimentoMaximoRenda: 0.30,
+        cotaMaximaFinanciamento: 0.80,
+        idadeMaximaTerminoAnos: 80.5,
+        prazoMaximoMeses: 420,
+        taxaAdministracaoMensal: 25.00,
+        dfiPercentualMensal: 0.00008,
+        redutorCotistaFGTS: 0.005
+      },
+      tetosCidades: {
+        sp_capital: { nome: "São Paulo - SP", tetoFaixa1e2: 275000, tetoFaixa3: 400000 },
+        grande_sp: { nome: "Grande São Paulo / Regiões Metropolitanas", tetoFaixa1e2: 265000, tetoFaixa3: 400000 },
+        interior_sp: { nome: "Demais Cidades - SP", tetoFaixa1e2: 230000, tetoFaixa3: 400000 }
+      },
+      faixasRenda: [
+        { id: "faixa1", nome: "Faixa 1", rendaMaxima: 2850, jurosNominalAnual: 0.045, subsidioMaximo: 55000, cobraTaxaAdmin: true },
+        { id: "faixa2", nome: "Faixa 2", rendaMaxima: 4700, jurosNominalAnual: 0.055, subsidioMaximo: 35000, cobraTaxaAdmin: true },
+        { id: "faixa3", nome: "Faixa 3", rendaMaxima: 8600, jurosNominalAnual: 0.0816, subsidioMaximo: 0, cobraTaxaAdmin: false }
+      ],
+      tabelaMIP: [
+        { idadeMax: 25, taxa: 0.000075 },
+        { idadeMax: 30, taxa: 0.000096 },
+        { idadeMax: 35, taxa: 0.000130 },
+        { idadeMax: 40, taxa: 0.000185 },
+        { idadeMax: 45, taxa: 0.000270 },
+        { idadeMax: 50, taxa: 0.000410 },
+        { idadeMax: 55, taxa: 0.000630 },
+        { idadeMax: 60, taxa: 0.000980 },
+        { idadeMax: 85, taxa: 0.001650 }
+      ]
+    };
+
+    const state = {
+      informarAvaliacao: "sim",
+      redutor: "sim",
+      dependente: "nao",
+      sistema: "PRICE"
+    };
+
+    function parseBRL(str) {
+      if (!str) return 0;
+      const clean = String(str).replace(/[^\d,]/g, "").replace(",", ".");
+      return parseFloat(clean) || 0;
+    }
+
+    function formatBRL(val) {
+      return val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function maskCurrencyInput(input) {
+      let v = input.value.replace(/\D/g, "");
+      if (!v) { input.value = "0,00"; return; }
+      v = (parseInt(v, 10) / 100).toFixed(2);
+      input.value = Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function calcularIdade(dataNascStr) {
+      const hoje = new Date();
+      const nasc = new Date(dataNascStr + "T00:00:00");
+      if (isNaN(nasc.getTime())) return 30;
+      let idade = hoje.getFullYear() - nasc.getFullYear();
+      const m = hoje.getMonth() - nasc.getMonth();
+      if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
+      return Math.max(18, Math.min(80, idade));
+    }
+
+    function getTaxaMIP(idade) {
+      const item = REGRAS.tabelaMIP.find(t => idade <= t.idadeMax);
+      return item ? item.taxa : 0.00165;
+    }
+
+    function popularCidades() {
+      const sel = document.getElementById("cidade");
+      sel.innerHTML = "";
+      Object.entries(REGRAS.tetosCidades).forEach(([key, obj]) => {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = obj.nome;
+        sel.appendChild(opt);
+      });
+    }
+
+    function calcular() {
+      const cidadeKey = document.getElementById("cidade").value || "sp_capital";
+      const cidadeInfo = REGRAS.tetosCidades[cidadeKey];
+      const renda = parseBRL(document.getElementById("renda").value);
+      const fgts = parseBRL(document.getElementById("fgts").value);
+      const idade = calcularIdade(document.getElementById("nascimento").value);
+      const prazoMaxIdade = Math.max(12, Math.min(REGRAS.parametrosGerais.prazoMaximoMeses, Math.floor((REGRAS.parametrosGerais.idadeMaximaTerminoAnos - idade) * 12)));
+
+      let prazoInput = parseInt(document.getElementById("prazo").value, 10) || 420;
+      const prazoEfetivo = Math.min(prazoInput, prazoMaxIdade);
+      const mip = getTaxaMIP(idade);
+
+      document.getElementById("infoIdadePrazo").textContent = `${idade} anos • prazo máximo ${prazoMaxIdade} meses • seguro MIP ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.`;
+
+      // Identificar faixa
+      let faixa = REGRAS.faixasRenda.find(f => renda <= f.rendaMaxima) || {
+        id: "sbpe",
+        nome: "Acima Faixa 3 (SBPE)",
+        jurosNominalAnual: 0.1049,
+        subsidioMaximo: 0,
+        cobraTaxaAdmin: false
+      };
+
+      const tetoAvaliacao = (faixa.id === "faixa1" || faixa.id === "faixa2") ? cidadeInfo.tetoFaixa1e2 : cidadeInfo.tetoFaixa3;
+
+      document.getElementById("infoTetoCidade").innerHTML = `
+        Avaliação máxima utilizada: <strong>${formatBRL(tetoAvaliacao)}</strong><br/>
+        <span style="font-size:0.76rem;color:#3b82f6;">Faixa 3: ${formatBRL(cidadeInfo.tetoFaixa3)} • Faixas 1 e 2 em ${cidadeInfo.nome}: ${formatBRL(cidadeInfo.tetoFaixa1e2)}</span>
+      `;
+
+      // Juros
+      let taxaAnual = faixa.jurosNominalAnual;
+      if (state.redutor === "sim" && faixa.id !== "sbpe") {
+        taxaAnual = Math.max(0.04, taxaAnual - REGRAS.parametrosGerais.redutorCotistaFGTS);
+      }
+      const taxaMensal = taxaAnual / 12;
+
+      // Subsídio estimado
+      let subsidio = 0;
+      if (faixa.subsidioMaximo > 0 && renda > 0) {
+        const fatorRenda = Math.max(0, 1 - (renda / 4700));
+        const fatorDep = state.dependente === "sim" ? 1 : 0.7;
+        subsidio = Math.round(faixa.subsidioMaximo * fatorRenda * fatorDep);
+      }
+
+      // Parcela máxima permitida (30% da renda)
+      const parcelaMaxima = renda * REGRAS.parametrosGerais.comprometimentoMaximoRenda;
+      const taxaAdmin = faixa.cobraTaxaAdmin ? REGRAS.parametrosGerais.taxaAdministracaoMensal : 0;
+
+      // Valor de avaliação
+      const valAvalInput = parseBRL(document.getElementById("valorAvaliacao").value);
+      const avaliacaoConsiderada = state.informarAvaliacao === "sim"
+        ? Math.min(valAvalInput, tetoAvaliacao)
+        : tetoAvaliacao;
+
+      const dfiValor = avaliacaoConsiderada * REGRAS.parametrosGerais.dfiPercentualMensal;
+      const parcelaLiquidaDisponivel = Math.max(0, parcelaMaxima - taxaAdmin - dfiValor);
+
+      // Capacidade de financiamento pela tabela (renda)
+      let capTabela = 0;
+      if (state.sistema === "PRICE") {
+        const fatorPrice = (taxaMensal * Math.pow(1 + taxaMensal, prazoEfetivo)) / (Math.pow(1 + taxaMensal, prazoEfetivo) - 1);
+        capTabela = parcelaLiquidaDisponivel / (fatorPrice + mip);
+      } else {
+        // SAC: 1ª parcela = PV/n + PV*i + PV*mip
+        capTabela = parcelaLiquidaDisponivel / ((1 / prazoEfetivo) + taxaMensal + mip);
+      }
+
+      // Limite pela cota (80% da avaliação)
+      const cotaMax = REGRAS.parametrosGerais.cotaMaximaFinanciamento;
+      const limiteCota = avaliacaoConsiderada * cotaMax;
+
+      let financiamentoFinal = capTabela;
+      let limitadoPorCota = false;
+
+      if (state.informarAvaliacao === "sim" && capTabela > limiteCota) {
+        financiamentoFinal = limiteCota;
+        limitadoPorCota = true;
+      } else if (state.informarAvaliacao === "nao" && capTabela > (tetoAvaliacao * cotaMax)) {
+        financiamentoFinal = tetoAvaliacao * cotaMax;
+        limitadoPorCota = true;
+      }
+
+      // Recalcula parcela real com o financiamento efetivo
+      let parcelaReal = 0;
+      if (state.sistema === "PRICE") {
+        const pmt = financiamentoFinal * ((taxaMensal * Math.pow(1 + taxaMensal, prazoEfetivo)) / (Math.pow(1 + taxaMensal, prazoEfetivo) - 1));
+        parcelaReal = pmt + (financiamentoFinal * mip) + dfiValor + taxaAdmin;
+      } else {
+        const amort = financiamentoFinal / prazoEfetivo;
+        const juros1 = financiamentoFinal * taxaMensal;
+        parcelaReal = amort + juros1 + (financiamentoFinal * mip) + dfiValor + taxaAdmin;
+      }
+
+      const poderCompraTotal = financiamentoFinal + subsidio + fgts;
+      const entradaEstimada = Math.max(0, avaliacaoConsiderada - poderCompraTotal);
+
+      // Atualizar UI
+      document.getElementById("resFaixaHeader").textContent = `${faixa.nome} • Limite de avaliação ${formatBRL(tetoAvaliacao)}`;
+      document.getElementById("resTotalPoderCompra").textContent = formatBRL(poderCompraTotal);
+
+      const boxAlerta = document.getElementById("boxAlertaAvaliacao");
+      if (state.informarAvaliacao === "sim") {
+        boxAlerta.style.display = "block";
+        document.getElementById("resAvaliacaoConsiderada").textContent = formatBRL(avaliacaoConsiderada);
+        document.getElementById("resAvisoCota").innerHTML = limitadoPorCota
+          ? `⚠️ Financiamento limitado a ${Math.round(cotaMax * 100)}% da avaliação (tabela permitiria ${formatBRL(capTabela)})`
+          : `✅ Dentro do limite de ${Math.round(cotaMax * 100)}% do valor de avaliação`;
+        document.getElementById("cardEntrada").style.display = "block";
+        document.getElementById("resEntrada").textContent = formatBRL(entradaEstimada);
+      } else {
+        boxAlerta.style.display = "none";
+        document.getElementById("cardEntrada").style.display = "none";
+      }
+
+      document.getElementById("resFinanciamento").textContent = formatBRL(financiamentoFinal);
+      document.getElementById("resSubsidio").textContent = formatBRL(subsidio);
+      document.getElementById("resFgts").textContent = formatBRL(fgts);
+      document.getElementById("resPrazo").textContent = `${prazoEfetivo} meses`;
+      document.getElementById("resIdade").textContent = `${idade} anos`;
+      document.getElementById("lblJuros").textContent = state.redutor === "sim" ? "Juros (c/ redutor)" : "Juros (s/ redutor)";
+      document.getElementById("resJuros").textContent = `${(taxaAnual * 100).toFixed(2).replace(".", ",")}% a.a.`;
+      document.getElementById("lblParcela").textContent = state.sistema === "PRICE" ? "Parcela morando (fixa)" : "1ª Parcela (decrescente)";
+      document.getElementById("resParcela").textContent = formatBRL(parcelaReal);
+
+      // Infos Investidor / Corretor
+      document.getElementById("boxInvestor").innerHTML = `
+        <strong>Parâmetros Técnicos da Operação:</strong><br/>
+        • Comprometimento máximo de renda (30%): <strong>${formatBRL(parcelaMaxima)}</strong><br/>
+        • Capacidade pura pela renda (${state.sistema}): <strong>${formatBRL(capTabela)}</strong><br/>
+        • Teto de cota (${Math.round(cotaMax * 100)}% da avaliação): <strong>${formatBRL(limiteCota)}</strong><br/>
+        • Seguros + Taxa Admin estimados na 1ª parcela: <strong>${formatBRL((financiamentoFinal * mip) + dfiValor + taxaAdmin)}</strong><br/>
+        • Base de cálculo atualizada em: <strong>${REGRAS.ultimaAtualizacao}</strong>
+      `;
+
+      // Link WhatsApp Interlar Imóveis
+      const msg = [
+        `Olá! Fiz uma simulação no site da *Interlar Imóveis* e gostaria de falar com um especialista:`,
+        ``,
+        `• *Cidade:* ${cidadeInfo.nome}`,
+        `• *Renda Familiar:* ${formatBRL(renda)}`,
+        `• *Sistema:* ${state.sistema} (${prazoEfetivo} meses)`,
+        `• *Financiamento:* ${formatBRL(financiamentoFinal)}`,
+        `• *Subsídio + FGTS:* ${formatBRL(subsidio + fgts)}`,
+        `• *Poder de Compra Total:* ${formatBRL(poderCompraTotal)}`,
+        state.informarAvaliacao === "sim" ? `• *Entrada Estimada:* ${formatBRL(entradaEstimada)}` : ``,
+        `• *Parcela Estimada:* ${formatBRL(parcelaReal)}`
+      ].filter(Boolean).join("\n");
+
+      document.getElementById("btnWhatsapp").href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function bindToggles(groupId, stateKey, callback) {
+      const group = document.getElementById(groupId);
+      group.querySelectorAll(".toggle-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          group.querySelectorAll(".toggle-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          state[stateKey] = btn.dataset.val;
+          if (callback) callback(btn.dataset.val);
+          calcular();
+        });
+      });
+    }
+
+    async function carregarRegrasExternas() {
+      try {
+        const res = await fetch("./regras-mcmv.json?v=" + Date.now());
+        if (res.ok) {
+          REGRAS = await res.json();
+          document.getElementById("badgeSync").textContent = `Base Caixa: ${REGRAS.ultimaAtualizacao}`;
+        }
+      } catch (e) {
+        // Mantém fallback local silenciosamente
+      }
+      popularCidades();
+      calcular();
+    }
+
+    // Inicialização
+    bindToggles("toggleAvaliacao", "informarAvaliacao", (val) => {
+      document.getElementById("boxValorAvaliacao").style.display = val === "sim" ? "block" : "none";
+    });
+    bindToggles("toggleRedutor", "redutor");
+    bindToggles("toggleDependente", "dependente");
+    bindToggles("toggleSistema", "sistema");
+
+    ["renda", "fgts", "valorAvaliacao"].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener("input", () => { maskCurrencyInput(el); calcular(); });
+    });
+
+    ["cidade", "nascimento", "prazo"].forEach(id => {
+      document.getElementById(id).addEventListener("change", calcular);
+      document.getElementById(id).addEventListener("input", calcular);
+    });
+
+    document.getElementById("btnInvestor").addEventListener("click", () => {
+      document.getElementById("boxInvestor").classList.toggle("open");
+    });
+
+    carregarRegrasExternas();
+  </script>
+</body>
+</html>
