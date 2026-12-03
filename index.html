@@ -55,7 +55,7 @@
       border: 1px solid var(--border);
     }
 
-    .print-logo {
+    .print-logo, .obra-print-section {
       display: none;
     }
 
@@ -200,6 +200,19 @@
       border-color: var(--primary);
     }
 
+    .obra-box {
+      display: none;
+      margin-top: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .obra-box.open {
+      display: block;
+    }
+
     /* Coluna de Resultados */
     .result-panel {
       background: #f8fafc;
@@ -259,6 +272,33 @@
     .alert-card .label { font-size: 0.8rem; color: #7c4a03; }
     .alert-card .val { font-size: 1.1rem; font-weight: 700; color: var(--primary); margin: 2px 0; }
     .alert-card .warn { font-size: 0.8rem; color: #92400e; font-weight: 600; margin-top: 4px; }
+
+    .obra-resumo-card {
+      display: none;
+      background: #eef5fc;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      overflow-wrap: break-word;
+    }
+
+    .obra-resumo-card.open {
+      display: block;
+    }
+
+    .obra-resumo-card .title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+    }
+
+    .obra-resumo-card .line {
+      font-size: 0.82rem;
+      color: #1e293b;
+      margin: 3px 0;
+    }
 
     .stat-grid {
       display: grid;
@@ -360,6 +400,26 @@
 
     .btn-pdf:hover { background: #eef5fc; }
 
+    .btn-obra-pdf {
+      display: none;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-obra-pdf.visible {
+      display: block;
+    }
+
+    .btn-obra-pdf:hover {
+      background: var(--primary-dark);
+    }
+
     .disclaimer {
       padding: 12px 20px 18px;
       font-size: 0.75rem;
@@ -368,7 +428,26 @@
       overflow-wrap: break-word;
     }
 
-    /* Estilos exclusivos para Impressão / PDF */
+    table.obra-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.82rem;
+    }
+
+    table.obra-table th, table.obra-table td {
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      text-align: left;
+    }
+
+    table.obra-table th {
+      background: #eef5fc;
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    /* Impressão padrão (Simulação Geral) */
     @media print {
       html, body { background: #fff; padding: 0; overflow: visible; }
       .container { box-shadow: none; border: none; max-width: 100%; }
@@ -389,9 +468,21 @@
         color: var(--text-muted);
         font-weight: 600;
       }
-      .actions, .toggle-group, .badge-update { display: none !important; }
+      .actions, .toggle-group, .badge-update, .investor-btn { display: none !important; }
       .investor-box { display: block !important; }
       .grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+    }
+
+    /* Impressão específica para Saldo de Evolução de Obras */
+    body.printing-obra .header,
+    body.printing-obra .grid,
+    body.printing-obra .disclaimer {
+      display: none !important;
+    }
+
+    body.printing-obra .obra-print-section {
+      display: block !important;
+      padding: 20px 24px;
     }
   </style>
 </head>
@@ -399,7 +490,7 @@
   <div class="container">
     <div class="print-logo">
       <img src="https://cdn-img-src.imobibrasil.app.br/bea4f12367ab9b4ab86ad348f3f2d39ead4d536c/logos/logo_site/202111031607275862.png" alt="Interlar Imóveis" />
-      <span>Simulação de Financiamento • Interlar Imóveis</span>
+      <span id="printLogoTag">Simulação de Financiamento • Interlar Imóveis</span>
     </div>
 
     <div class="header">
@@ -440,6 +531,19 @@
           </div>
         </div>
         <div class="sub-hint" id="infoIdadePrazo" style="margin-top: -10px; margin-bottom: 14px;">Deixe o prazo em branco para calcular automaticamente pela idade (mín. 120 e máx. 420 meses)</div>
+
+        <div class="form-group">
+          <label>Tipo do imóvel</label>
+          <div class="toggle-group" id="toggleTipoImovel">
+            <button type="button" class="toggle-btn active" data-val="pronto">Pronto para morar</button>
+            <button type="button" class="toggle-btn" data-val="obra">Na planta / Em obras</button>
+          </div>
+          <div class="obra-box" id="boxPrazoObra">
+            <label for="prazoObra">Prazo de obras (meses)</label>
+            <input type="number" id="prazoObra" value="" placeholder="Padrão: 36 meses" min="1" max="60" />
+            <div class="sub-hint" id="infoPrazoObra">Se deixar em branco, o prazo de obra fica automaticamente em 36 meses.</div>
+          </div>
+        </div>
 
         <div class="form-group">
           <label>Informar valor de avaliação do imóvel?</label>
@@ -497,6 +601,13 @@
             <div class="warn" id="resAvisoCota"></div>
           </div>
 
+          <div class="obra-resumo-card" id="boxResumoObra">
+            <div class="title" id="tituloResumoObra">Evolução de Obras (36 meses)</div>
+            <div class="line" id="linhaObraInicial">Encargo inicial: R$ 0,00/mês</div>
+            <div class="line" id="linhaObraFinal">Encargo perto da entrega: R$ 0,00/mês</div>
+            <div class="line" id="linhaObraAcumulado">Total estimado no período de obras: R$ 0,00</div>
+          </div>
+
           <div class="stat-grid">
             <div class="stat-card">
               <span>Financiamento</span>
@@ -547,6 +658,9 @@
             <a id="btnWhatsapp" class="btn-whats" href="#" target="_blank" rel="noopener">
               💬 Fale com um especialista da Interlar Imóveis
             </a>
+            <button type="button" class="btn-obra-pdf" id="btnSaldoEvolucaoObras">
+              🏗️ Saldo de Evolução de Obras (PDF)
+            </button>
             <button type="button" class="btn-pdf" id="btnPdf">
               🖨️ Imprimir / Salvar Simulação em PDF
             </button>
@@ -555,8 +669,11 @@
       </div>
     </div>
 
+    <!-- SEÇÃO EXCLUSIVA PARA IMPRESSÃO / PDF DO SALDO DE EVOLUÇÃO DE OBRAS -->
+    <div class="obra-print-section" id="obraPrintSection"></div>
+
     <div class="disclaimer">
-      * Simulação estimativa baseada nas diretrizes vigentes do programa Minha Casa Minha Vida / FGTS (TR não inclusa). Valores sujeitos à aprovação de crédito, análise documental e engenharia da Caixa Econômica Federal.
+      * Simulação estimativa baseada nas diretrizes vigentes do programa Minha Casa Minha Vida / FGTS (TR não inclusa). A evolução de obra é estimativa orientativa conforme o prazo informado e cronograma físico-financeiro. Valores sujeitos à aprovação de crédito, análise documental e engenharia da Caixa Econômica Federal.
     </div>
   </div>
 
@@ -564,9 +681,11 @@
     const WHATSAPP_NUMBER = "5511993983496";
     const PRAZO_MINIMO = 120;
     const PRAZO_MAXIMO = 420;
+    const PRAZO_OBRA_PADRAO = 36;
+    const PRAZO_OBRA_MAXIMO = 60;
 
     let REGRAS = {
-      ultimaAtualizacao: "2026-12-02",
+      ultimaAtualizacao: "2026-12-03",
       parametrosGerais: {
         comprometimentoMaximoRenda: 0.30,
         cotaMaximaFinanciamento: 0.80,
@@ -600,6 +719,7 @@
     };
 
     const state = {
+      tipoImovel: "pronto",
       informarAvaliacao: "sim",
       redutor: "sim",
       dependente: "nao",
@@ -666,10 +786,39 @@
       const aval = parseBRL(document.getElementById("valorAvaliacao").value);
       const nasc = document.getElementById("nascimento").value;
       const prazo = document.getElementById("prazo").value;
+      const prazoObra = document.getElementById("prazoObra").value;
 
-      if (renda > 0 || fgts > 0 || aval > 0 || nasc !== "" || prazo !== "") {
+      if (renda > 0 || fgts > 0 || aval > 0 || nasc !== "" || prazo !== "" || prazoObra !== "" || state.tipoImovel === "obra") {
         state.dadosPreenchidos = true;
       }
+    }
+
+    function gerarEvolucaoObra(financiamento, prazoObraMeses, taxaMensal, mip, dfiValor, taxaAdmin) {
+      const linhas = [];
+      let acumulado = 0;
+
+      for (let m = 1; m <= prazoObraMeses; m++) {
+        const frac = m / prazoObraMeses;
+        const saldoLiberado = financiamento * frac;
+        const jurosObra = saldoLiberado * taxaMensal;
+        const mipObra = saldoLiberado * mip;
+        const parcelaMes = financiamento > 0 ? (jurosObra + mipObra + dfiValor + taxaAdmin) : 0;
+        acumulado += parcelaMes;
+        linhas.push({
+          mes: m,
+          percEvolucao: Math.round(frac * 100),
+          saldoLiberado,
+          parcelaMes,
+          acumulado
+        });
+      }
+
+      return {
+        linhas,
+        parcelaInicial: linhas.length ? linhas[0].parcelaMes : 0,
+        parcelaFinal: linhas.length ? linhas[linhas.length - 1].parcelaMes : 0,
+        acumuladoTotal: acumulado
+      };
     }
 
     function calcular() {
@@ -800,6 +949,33 @@
         document.getElementById("cardEntrada").style.display = "none";
       }
 
+      const prazoObraRaw = parseInt(document.getElementById("prazoObra").value, 10);
+      const prazoObraEmBranco = isNaN(prazoObraRaw) || prazoObraRaw <= 0;
+      const prazoObraMeses = prazoObraEmBranco
+        ? PRAZO_OBRA_PADRAO
+        : Math.max(1, Math.min(PRAZO_OBRA_MAXIMO, prazoObraRaw));
+
+      document.getElementById("infoPrazoObra").textContent = prazoObraEmBranco
+        ? `Prazo de obra automático: ${prazoObraMeses} meses (deixe em branco para manter 36 meses ou digite de 1 a ${PRAZO_OBRA_MAXIMO})`
+        : `Prazo de obra informado: ${prazoObraMeses} meses (limites: 1 a ${PRAZO_OBRA_MAXIMO} meses)`;
+
+      const evoObra = gerarEvolucaoObra(financiamentoFinal, prazoObraMeses, taxaMensal, mip, dfiValor, taxaAdmin);
+
+      const boxResumoObra = document.getElementById("boxResumoObra");
+      const btnObraPdf = document.getElementById("btnSaldoEvolucaoObras");
+
+      if (state.tipoImovel === "obra") {
+        boxResumoObra.classList.add("open");
+        btnObraPdf.classList.add("visible");
+        document.getElementById("tituloResumoObra").textContent = `Evolução de Obras (${prazoObraMeses} meses)`;
+        document.getElementById("linhaObraInicial").textContent = `Encargo inicial (mês 1): ${formatBRL(evoObra.parcelaInicial)}/mês`;
+        document.getElementById("linhaObraFinal").textContent = `Encargo perto da entrega (mês ${prazoObraMeses}): ${formatBRL(evoObra.parcelaFinal)}/mês`;
+        document.getElementById("linhaObraAcumulado").textContent = `Total estimado no período de obras: ${formatBRL(evoObra.acumuladoTotal)}`;
+      } else {
+        boxResumoObra.classList.remove("open");
+        btnObraPdf.classList.remove("visible");
+      }
+
       document.getElementById("resFinanciamento").textContent = formatBRL(financiamentoFinal);
       document.getElementById("resSubsidio").textContent = formatBRL(subsidio);
       document.getElementById("resFgts").textContent = formatBRL(fgts);
@@ -807,7 +983,7 @@
       document.getElementById("resIdade").textContent = idade !== null ? `${idade} anos` : "—";
       document.getElementById("lblJuros").textContent = state.redutor === "sim" ? "Juros (c/ redutor)" : "Juros (s/ redutor)";
       document.getElementById("resJuros").textContent = `${(taxaAnual * 100).toFixed(2).replace(".", ",")}% a.a.`;
-      document.getElementById("lblParcela").textContent = state.sistema === "PRICE" ? "Parcela morando (fixa)" : "1ª Parcela (decrescente)";
+      document.getElementById("lblParcela").textContent = state.sistema === "PRICE" ? "Parcela pós-chaves (fixa)" : "1ª Parcela pós-chaves";
       document.getElementById("resParcela").textContent = formatBRL(parcelaReal);
 
       document.getElementById("boxInvestor").innerHTML = `
@@ -817,14 +993,52 @@
         • Capacidade pura pela renda (${state.sistema}): <strong>${formatBRL(capTabela)}</strong><br/>
         • Teto de cota (${Math.round(cotaMax * 100)}% do teto/avaliação): <strong>${formatBRL(limiteCota)}</strong><br/>
         • Prazo aplicado (${prazoEmBranco ? "automático pela idade" : "informado"}): <strong>${prazoEfetivo} meses</strong><br/>
-        • Seguros + Taxa Admin estimados na 1ª parcela: <strong>${formatBRL(financiamentoFinal > 0 ? (financiamentoFinal * mip) + dfiValor + taxaAdmin : 0)}</strong><br/>
+        • Seguros + Taxa Admin estimados na parcela regular: <strong>${formatBRL(financiamentoFinal > 0 ? (financiamentoFinal * mip) + dfiValor + taxaAdmin : 0)}</strong><br/>
         • Base de cálculo atualizada em: <strong>${REGRAS.ultimaAtualizacao}</strong>
+      `;
+
+      const linhasTabelaHtml = evoObra.linhas.map(l => `
+        <tr>
+          <td>Mês ${l.mes}</td>
+          <td>${l.percEvolucao}%</td>
+          <td>${formatBRL(l.saldoLiberado)}</td>
+          <td>${formatBRL(l.parcelaMes)}</td>
+          <td>${formatBRL(l.acumulado)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("obraPrintSection").innerHTML = `
+        <h2 style="margin: 0 0 8px; color: #005ca9; font-size: 1.25rem;">Demonstrativo de Saldo de Evolução de Obras</h2>
+        <p style="margin: 0 0 14px; font-size: 0.88rem; color: #475569;">
+          <strong>Cidade:</strong> ${cidadeInfo.nome} &nbsp;|&nbsp;
+          <strong>Prazo de Obras:</strong> ${prazoObraMeses} meses (${prazoObraEmBranco ? "padrão automático" : "digitado"}) &nbsp;|&nbsp;
+          <strong>Financiamento Estimado:</strong> ${formatBRL(financiamentoFinal)} &nbsp;|&nbsp;
+          <strong>Parcela Pós-Chaves:</strong> ${formatBRL(parcelaReal)}
+        </p>
+        <p style="margin: 0 0 12px; font-size: 0.86rem;">
+          <strong>Encargo Inicial:</strong> ${formatBRL(evoObra.parcelaInicial)}/mês &nbsp;•&nbsp;
+          <strong>Encargo Final de Obra:</strong> ${formatBRL(evoObra.parcelaFinal)}/mês &nbsp;•&nbsp;
+          <strong>Total Estimado na Obra:</strong> ${formatBRL(evoObra.acumuladoTotal)}
+        </p>
+        <table class="obra-table">
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th>Evolução</th>
+              <th>Saldo Liberado Est.</th>
+              <th>Encargo Mensal Est.</th>
+              <th>Acumulado Est.</th>
+            </tr>
+          </thead>
+          <tbody>${linhasTabelaHtml}</tbody>
+        </table>
       `;
 
       const msg = [
         `Olá! Fiz uma simulação no site da *Interlar Imóveis* e gostaria de falar com um especialista:`,
         ``,
         `• *Cidade:* ${cidadeInfo.nome}`,
+        `• *Tipo:* ${state.tipoImovel === "obra" ? `Na planta / Em obras (${prazoObraMeses} meses)` : "Pronto para morar"}`,
         `• *Renda Familiar:* ${formatBRL(renda)}`,
         `• *Faixa / Referência:* ${faixa.nome} (${formatBRL(tetoAvaliacao)})`,
         `• *Sistema:* ${state.sistema} (${prazoEfetivo} meses)`,
@@ -832,6 +1046,7 @@
         `• *Subsídio + FGTS:* ${formatBRL(subsidio + fgts)}`,
         `• *Poder de Compra Total:* ${formatBRL(poderCompraTotal)}`,
         state.informarAvaliacao === "sim" && valAvalInput > 0 ? `• *Entrada Estimada:* ${formatBRL(entradaEstimada)}` : ``,
+        state.tipoImovel === "obra" ? `• *Evolução de Obra:* ${formatBRL(evoObra.parcelaInicial)} a ${formatBRL(evoObra.parcelaFinal)}/mês` : ``,
         `• *Parcela Estimada:* ${formatBRL(parcelaReal)}`
       ].filter(Boolean).join("\n");
 
@@ -846,6 +1061,7 @@
           btn.classList.add("active");
           state[stateKey] = btn.dataset.val;
           if (callback) callback(btn.dataset.val);
+          atualizarStatusPreenchimento();
           calcular();
         });
       });
@@ -862,6 +1078,10 @@
       popularCidades();
       calcular();
     }
+
+    bindToggles("toggleTipoImovel", "tipoImovel", (val) => {
+      document.getElementById("boxPrazoObra").classList.toggle("open", val === "obra");
+    });
 
     bindToggles("toggleAvaliacao", "informarAvaliacao", (val) => {
       document.getElementById("boxValorAvaliacao").style.display = val === "sim" ? "block" : "none";
@@ -880,7 +1100,7 @@
       });
     });
 
-    ["cidade", "nascimento", "prazo"].forEach(id => {
+    ["cidade", "nascimento", "prazo", "prazoObra"].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener("change", () => { atualizarStatusPreenchimento(); calcular(); });
       el.addEventListener("input", () => { atualizarStatusPreenchimento(); calcular(); });
@@ -894,8 +1114,21 @@
       state.acaoConcluida = true;
     });
 
+    document.getElementById("btnSaldoEvolucaoObras").addEventListener("click", () => {
+      state.acaoConcluida = true;
+      document.getElementById("printLogoTag").textContent = "Saldo de Evolução de Obras • Interlar Imóveis";
+      document.body.classList.add("printing-obra");
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove("printing-obra");
+        document.getElementById("printLogoTag").textContent = "Simulação de Financiamento • Interlar Imóveis";
+      }, 500);
+    });
+
     document.getElementById("btnPdf").addEventListener("click", () => {
       state.acaoConcluida = true;
+      document.getElementById("printLogoTag").textContent = "Simulação de Financiamento • Interlar Imóveis";
+      document.body.classList.remove("printing-obra");
       window.print();
     });
 
