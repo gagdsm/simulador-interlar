@@ -447,7 +447,6 @@
       font-weight: 700;
     }
 
-    /* Impressão padrão (Simulação Geral) */
     @media print {
       html, body { background: #fff; padding: 0; overflow: visible; }
       .container { box-shadow: none; border: none; max-width: 100%; }
@@ -473,7 +472,6 @@
       .grid { grid-template-columns: 1fr 1fr; gap: 16px; }
     }
 
-    /* Impressão específica para Saldo de Evolução de Obras */
     body.printing-obra .header,
     body.printing-obra .grid,
     body.printing-obra .disclaimer {
@@ -498,7 +496,7 @@
         <h1>Simulador de Financiamento Habitacional</h1>
         <p>Minha Casa Minha Vida • Interlar Imóveis</p>
       </div>
-      <div class="badge-update" id="badgeSync">Regras Caixa Atualizadas</div>
+      <div class="badge-update" id="badgeSync">Tabela MCMV & Caixa • Dez/2026</div>
     </div>
 
     <div class="grid">
@@ -553,7 +551,7 @@
           </div>
           <div id="boxValorAvaliacao" style="margin-top: 10px;">
             <input type="text" id="valorAvaliacao" value="0,00" placeholder="0,00" />
-            <div class="sub-hint">Limitado ao teto da faixa • financiamento até <span id="pctCotaTxt">80%</span> da avaliação</div>
+            <div class="sub-hint">Cota máxima de até <span id="pctCotaTxt">80%</span> da avaliação • limitada à capacidade de renda e teto da faixa</div>
           </div>
           <div class="sub-hint" id="avisoSemImovel" style="display:none; color:#1e40af; font-weight:600;">
             Sem imóvel definido: simulando pela renda com base no teto da faixa na cidade selecionada.
@@ -625,7 +623,7 @@
           </div>
 
           <div class="stat-card full" style="margin-bottom: 10px;" id="cardEntrada">
-            <span>Entrada estimada (avaliação − total)</span>
+            <span>Entrada estimada (avaliação − financiamento − subsídio − FGTS)</span>
             <strong id="resEntrada">R$ 0,00</strong>
           </div>
 
@@ -646,7 +644,7 @@
               <strong id="resJuros">0,00% a.a.</strong>
             </div>
             <div class="stat-card">
-              <span id="lblParcela">Parcela morando (fixa)</span>
+              <span id="lblParcela">Parcela pós-chaves (fixa)</span>
               <strong id="resParcela">R$ 0,00</strong>
             </div>
           </div>
@@ -673,7 +671,7 @@
     <div class="obra-print-section" id="obraPrintSection"></div>
 
     <div class="disclaimer">
-      * Simulação estimativa baseada nas diretrizes vigentes do programa Minha Casa Minha Vida / FGTS (TR não inclusa). A evolução de obra é estimativa orientativa conforme o prazo informado e cronograma físico-financeiro. Valores sujeitos à aprovação de crédito, análise documental e engenharia da Caixa Econômica Federal.
+      * Simulação estimativa alinhada às faixas/tetos da tabela MCMV e simulação Caixa (TR e custos extras de escritura/ITBI/registro não inclusos). A aprovação final, o valor exato do financiamento, o subsídio e o seguro habitacional dependem da análise de crédito, documentação, cronograma de obra e engenharia da Caixa Econômica Federal.
     </div>
   </div>
 
@@ -683,6 +681,32 @@
     const PRAZO_MAXIMO = 420;
     const PRAZO_OBRA_PADRAO = 36;
     const PRAZO_OBRA_MAXIMO = 60;
+
+    // Pontos de referência da tabela prática MCMV (Renda -> Financiamento sem/com redutor, Juros sem/com redutor, Subsídio base/com dependente)
+    const REFERENCIA_TABELA_MCMV = [
+      { renda: 1000, finSem: 56132.57, finCom: 59840.81, jSem: 0.0475, jCom: 0.0425, subBase: 16500, subDep: 55000 },
+      { renda: 1200, finSem: 68140.82, finCom: 72642.35, jSem: 0.0475, jCom: 0.0425, subBase: 16500, subDep: 55000 },
+      { renda: 1600, finSem: 92798.32, finCom: 98962.97, jSem: 0.0475, jCom: 0.0425, subBase: 16500, subDep: 55000 },
+      { renda: 2000, finSem: 116173.83, finCom: 123848.52, jSem: 0.0475, jCom: 0.0425, subBase: 15233, subDep: 50089 },
+      { renda: 2200, finSem: 124245.59, finCom: 132313.01, jSem: 0.0500, jCom: 0.0450, subBase: 11868, subDep: 38993 },
+      { renda: 2600, finSem: 147524.54, finCom: 157103.49, jSem: 0.0500, jCom: 0.0450, subBase: 6461, subDep: 21157 },
+      { renda: 3000, finSem: 160940.88, finCom: 171211.65, jSem: 0.0525, jCom: 0.0475, subBase: 2945, subDep: 9621 },
+      { renda: 3400, finSem: 178065.26, finCom: 189232.66, jSem: 0.0550, jCom: 0.0500, subBase: 1071, subDep: 3492 },
+      { renda: 3800, finSem: 192129.97, finCom: 199970.42, jSem: 0.0600, jCom: 0.0550, subBase: 657, subDep: 2142 },
+      { renda: 4000, finSem: 198879.60, finCom: 208704.44, jSem: 0.0600, jCom: 0.0550, subBase: 644, subDep: 2099 },
+      { renda: 4400, finSem: 196330.05, finCom: 207409.11, jSem: 0.0700, jCom: 0.0650, subBase: 0, subDep: 0 },
+      { renda: 4700, finSem: 210183.54, finCom: 220000.00, jSem: 0.0700, jCom: 0.0650, subBase: 0, subDep: 0 },
+      { renda: 5000, finSem: 220000.00, finCom: 220000.00, jSem: 0.0700, jCom: 0.0650, subBase: 0, subDep: 0 },
+      { renda: 5200, finSem: 202128.80, finCom: 212636.86, jSem: 0.0816, jCom: 0.0766, subBase: 0, subDep: 0 },
+      { renda: 6000, finSem: 234883.87, finCom: 247094.76, jSem: 0.0816, jCom: 0.0766, subBase: 0, subDep: 0 },
+      { renda: 7000, finSem: 275827.71, finCom: 290167.14, jSem: 0.0816, jCom: 0.0766, subBase: 0, subDep: 0 },
+      { renda: 8000, finSem: 320000.00, finCom: 320000.00, jSem: 0.0816, jCom: 0.0766, subBase: 0, subDep: 0 },
+      { renda: 8600, finSem: 320000.00, finCom: 320000.00, jSem: 0.0816, jCom: 0.0766, subBase: 0, subDep: 0 },
+      { renda: 9000, finSem: 320000.00, finCom: 320000.00, jSem: 0.1000, jCom: 0.1000, subBase: 0, subDep: 0 },
+      { renda: 10000, finSem: 332465.60, finCom: 335017.14, jSem: 0.1000, jCom: 0.1000, subBase: 0, subDep: 0 },
+      { renda: 12000, finSem: 401393.72, finCom: 401393.72, jSem: 0.1000, jCom: 0.1000, subBase: 0, subDep: 0 },
+      { renda: 13000, finSem: 435857.78, finCom: 435857.78, jSem: 0.1000, jCom: 0.1000, subBase: 0, subDep: 0 }
+    ];
 
     let REGRAS = {
       ultimaAtualizacao: "2026-12-03",
@@ -696,15 +720,10 @@
         redutorCotistaFGTS: 0.005
       },
       tetosCidades: {
-        sp_capital: { nome: "São Paulo - SP", tetoFaixa1e2: 275000, tetoFaixa3: 400000 },
-        grande_sp: { nome: "Grande São Paulo / Regiões Metropolitanas", tetoFaixa1e2: 265000, tetoFaixa3: 400000 },
-        interior_sp: { nome: "Demais Cidades - SP", tetoFaixa1e2: 230000, tetoFaixa3: 400000 }
+        sp_capital: { nome: "São Paulo - SP", tetoFaixa1e2: 275000, tetoFaixa3: 400000, tetoFaixa4: 600000 },
+        grande_sp: { nome: "Grande São Paulo / Regiões Metropolitanas", tetoFaixa1e2: 275000, tetoFaixa3: 400000, tetoFaixa4: 600000 },
+        interior_sp: { nome: "Demais Cidades - SP", tetoFaixa1e2: 275000, tetoFaixa3: 400000, tetoFaixa4: 600000 }
       },
-      faixasRenda: [
-        { id: "faixa1", nome: "Faixa 1", rendaMaxima: 2850, jurosNominalAnual: 0.045, subsidioMaximo: 55000, cobraTaxaAdmin: true },
-        { id: "faixa2", nome: "Faixa 2", rendaMaxima: 4700, jurosNominalAnual: 0.055, subsidioMaximo: 35000, cobraTaxaAdmin: true },
-        { id: "faixa3", nome: "Faixa 3", rendaMaxima: 8600, jurosNominalAnual: 0.0816, subsidioMaximo: 0, cobraTaxaAdmin: false }
-      ],
       tabelaMIP: [
         { idadeMax: 25, taxa: 0.000075 },
         { idadeMax: 30, taxa: 0.000096 },
@@ -767,6 +786,64 @@
       const idadeRef = idade || 30;
       const item = REGRAS.tabelaMIP.find(t => idadeRef <= t.idadeMax);
       return item ? item.taxa : 0.00165;
+    }
+
+    function obterParametrosPorRenda(renda) {
+      if (renda <= 0) {
+        return {
+          faixaNome: "Faixas 1 e 2",
+          faixaGrupo: "faixa1_2",
+          finSem: 0,
+          finCom: 0,
+          jSem: 0.06,
+          jCom: 0.055,
+          subsidio: 0
+        };
+      }
+
+      let faixaNome = "Faixa 4 (SBPE)";
+      let faixaGrupo = "faixa4";
+      if (renda <= 2850) {
+        faixaNome = "Faixa 1";
+        faixaGrupo = "faixa1_2";
+      } else if (renda <= 4700) {
+        faixaNome = "Faixa 2";
+        faixaGrupo = "faixa1_2";
+      } else if (renda <= 8600) {
+        faixaNome = "Faixa 3";
+        faixaGrupo = "faixa3";
+      }
+
+      const lista = REFERENCIA_TABELA_MCMV;
+      let p1 = lista[0];
+      let p2 = lista[lista.length - 1];
+
+      if (renda <= p1.renda) {
+        p2 = p1;
+      } else if (renda >= p2.renda) {
+        p1 = p2;
+      } else {
+        for (let i = 0; i < lista.length - 1; i++) {
+          if (renda >= lista[i].renda && renda <= lista[i + 1].renda) {
+            p1 = lista[i];
+            p2 = lista[i + 1];
+            break;
+          }
+        }
+      }
+
+      const ratio = (p2.renda === p1.renda) ? 0 : (renda - p1.renda) / (p2.renda - p1.renda);
+      const interp = (a, b) => a + (b - a) * ratio;
+
+      const finSem = interp(p1.finSem, p2.finSem);
+      const finCom = interp(p1.finCom, p2.finCom);
+      const jSem = (renda <= 8600) ? p2.jSem : p1.jSem;
+      const jCom = (renda <= 8600) ? p2.jCom : p1.jCom;
+      const subBase = interp(p1.subBase, p2.subBase);
+      const subDep = interp(p1.subDep, p2.subDep);
+      const subsidio = Math.round(state.dependente === "sim" ? subDep : subBase);
+
+      return { faixaNome, faixaGrupo, finSem, finCom, jSem, jCom, subsidio };
     }
 
     function popularCidades() {
@@ -837,72 +914,59 @@
         : Math.max(PRAZO_MINIMO, Math.min(prazoRaw, prazoSugeridoIdade));
 
       const mip = getTaxaMIP(idade);
+      const refRenda = obterParametrosPorRenda(renda);
 
       document.getElementById("infoIdadePrazo").textContent = prazoEmBranco
-        ? `Prazo automático pela idade: ${prazoEfetivo} meses (mín. ${PRAZO_MINIMO} / máx. ${PRAZO_MAXIMO} • MIP ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.)`
-        : `${idade !== null ? idade + " anos • " : ""}Prazo informado: ${prazoEfetivo} meses (limites: ${PRAZO_MINIMO} a ${prazoSugeridoIdade} meses • MIP ${(mip * 100).toFixed(4).replace(".", ",")}% a.m.)`;
+        ? `Prazo automático pela idade: ${prazoEfetivo} meses (mín. ${PRAZO_MINIMO} / máx. ${PRAZO_MAXIMO})`
+        : `${idade !== null ? idade + " anos • " : ""}Prazo informado: ${prazoEfetivo} meses (limites: ${PRAZO_MINIMO} a ${prazoSugeridoIdade} meses)`;
 
-      let faixa = REGRAS.faixasRenda.find(f => renda <= f.rendaMaxima) || {
-        id: "sbpe",
-        nome: "Acima Faixa 3 (SBPE)",
-        jurosNominalAnual: 0.1049,
-        subsidioMaximo: 0,
-        cobraTaxaAdmin: false
-      };
-
-      const tetoAvaliacao = (faixa.id === "faixa1" || faixa.id === "faixa2") ? cidadeInfo.tetoFaixa1e2 : cidadeInfo.tetoFaixa3;
+      const tetoFaixa = refRenda.faixaGrupo === "faixa1_2"
+        ? (cidadeInfo.tetoFaixa1e2 || 275000)
+        : (refRenda.faixaGrupo === "faixa3" ? (cidadeInfo.tetoFaixa3 || 400000) : (cidadeInfo.tetoFaixa4 || 600000));
 
       document.getElementById("infoTetoCidade").innerHTML = `
-        Teto de avaliação da faixa na cidade: <strong>${formatBRL(tetoAvaliacao)}</strong><br/>
-        <span style="font-size:0.75rem;color:#3b82f6;">Faixa 3: ${formatBRL(cidadeInfo.tetoFaixa3)} • Faixas 1 e 2 em ${cidadeInfo.nome}: ${formatBRL(cidadeInfo.tetoFaixa1e2)}</span>
+        Teto de referência da faixa: <strong>${formatBRL(tetoFaixa)}</strong><br/>
+        <span style="font-size:0.75rem;color:#3b82f6;">Faixas 1 e 2: R$ 275.000 • Faixa 3: R$ 400.000 • Faixa 4: R$ 600.000</span>
       `;
 
-      let taxaAnual = faixa.jurosNominalAnual;
-      if (state.redutor === "sim" && faixa.id !== "sbpe") {
-        taxaAnual = Math.max(0.04, taxaAnual - REGRAS.parametrosGerais.redutorCotistaFGTS);
-      }
+      const taxaAnual = state.redutor === "sim" ? refRenda.jCom : refRenda.jSem;
       const taxaMensal = taxaAnual / 12;
-
-      let subsidio = 0;
-      if (faixa.subsidioMaximo > 0 && renda > 0) {
-        const fatorRenda = Math.max(0, 1 - (renda / 4700));
-        const fatorDep = state.dependente === "sim" ? 1 : 0.7;
-        subsidio = Math.round(faixa.subsidioMaximo * fatorRenda * fatorDep);
-      }
-
-      const parcelaMaxima = renda * REGRAS.parametrosGerais.comprometimentoMaximoRenda;
-      const taxaAdmin = faixa.cobraTaxaAdmin ? REGRAS.parametrosGerais.taxaAdministracaoMensal : 0;
+      const subsidio = refRenda.subsidio;
 
       const valAvalInput = parseBRL(document.getElementById("valorAvaliacao").value);
       const avaliacaoConsiderada = state.informarAvaliacao === "sim"
-        ? Math.min(valAvalInput, tetoAvaliacao)
-        : tetoAvaliacao;
+        ? Math.min(valAvalInput, tetoFaixa)
+        : tetoFaixa;
 
       const dfiValor = avaliacaoConsiderada * REGRAS.parametrosGerais.dfiPercentualMensal;
-      const parcelaLiquidaDisponivel = Math.max(0, parcelaMaxima - taxaAdmin - dfiValor);
+      const taxaAdmin = (refRenda.faixaGrupo === "faixa1_2") ? REGRAS.parametrosGerais.taxaAdministracaoMensal : 0;
 
-      let capTabela = 0;
-      if (renda > 0 && prazoEfetivo > 0) {
-        if (state.sistema === "PRICE") {
-          const fatorPrice = (taxaMensal * Math.pow(1 + taxaMensal, prazoEfetivo)) / (Math.pow(1 + taxaMensal, prazoEfetivo) - 1);
-          capTabela = parcelaLiquidaDisponivel / (fatorPrice + mip);
-        } else {
-          capTabela = parcelaLiquidaDisponivel / ((1 / prazoEfetivo) + taxaMensal + mip);
-        }
-      }
+      const capRendaBase = state.redutor === "sim" ? refRenda.finCom : refRenda.finSem;
+      const fatorPrazo = prazoEfetivo / 420;
+      const capRendaAjustada = renda > 0 ? capRendaBase * Math.min(1.05, Math.max(0.45, fatorPrazo)) : 0;
 
       const cotaMax = REGRAS.parametrosGerais.cotaMaximaFinanciamento;
-      const limiteCota = avaliacaoConsiderada * cotaMax;
+      const limiteCotaAvaliacao = avaliacaoConsiderada * cotaMax;
 
-      let financiamentoFinal = capTabela;
-      let limitadoPorCota = false;
+      let financiamentoFinal = 0;
+      let motivoLimite = "";
 
-      if (state.informarAvaliacao === "sim" && capTabela > limiteCota) {
-        financiamentoFinal = limiteCota;
-        limitadoPorCota = true;
-      } else if (state.informarAvaliacao === "nao" && capTabela > (tetoAvaliacao * cotaMax)) {
-        financiamentoFinal = tetoAvaliacao * cotaMax;
-        limitadoPorCota = true;
+      if (renda > 0) {
+        if (state.informarAvaliacao === "sim") {
+          if (valAvalInput <= 0) {
+            financiamentoFinal = capRendaAjustada;
+            motivoLimite = "Estimativa pela capacidade de renda (informe o valor do imóvel para calcular a entrada)";
+          } else if (capRendaAjustada <= limiteCotaAvaliacao) {
+            financiamentoFinal = capRendaAjustada;
+            motivoLimite = `Limitado à capacidade pela renda (${refRenda.faixaNome}) • cota máxima de ${Math.round(cotaMax * 100)}% seria ${formatBRL(limiteCotaAvaliacao)}`;
+          } else {
+            financiamentoFinal = limiteCotaAvaliacao;
+            motivoLimite = `Limitado à cota máxima de ${Math.round(cotaMax * 100)}% do valor de avaliação considerado`;
+          }
+        } else {
+          financiamentoFinal = Math.min(capRendaAjustada, tetoFaixa * cotaMax);
+          motivoLimite = `Estimativa pela renda na ${refRenda.faixaNome} (teto de referência ${formatBRL(tetoFaixa)})`;
+        }
       }
 
       let parcelaReal = 0;
@@ -921,8 +985,8 @@
       const entradaEstimada = Math.max(0, avaliacaoConsiderada - poderCompraTotal);
 
       document.getElementById("resFaixaHeader").textContent = renda > 0
-        ? `${faixa.nome} • Teto da faixa ${formatBRL(tetoAvaliacao)}`
-        : `Simulação zerada • Teto da faixa ${formatBRL(tetoAvaliacao)}`;
+        ? `${refRenda.faixaNome} • Teto ${formatBRL(tetoFaixa)}`
+        : `Simulação zerada • Teto ${formatBRL(tetoFaixa)}`;
       document.getElementById("resTotalPoderCompra").textContent = formatBRL(poderCompraTotal);
 
       const boxAlerta = document.getElementById("boxAlertaAvaliacao");
@@ -931,21 +995,17 @@
       if (state.informarAvaliacao === "sim") {
         document.getElementById("lblAvaliacaoCard").textContent = "Valor de avaliação considerado";
         document.getElementById("resAvaliacaoConsiderada").textContent = formatBRL(avaliacaoConsiderada);
-        document.getElementById("resAvisoCota").innerHTML = valAvalInput <= 0
-          ? `Informe o valor de avaliação do imóvel para calcular a entrada`
-          : (limitadoPorCota
-            ? `⚠️ Financiamento limitado a ${Math.round(cotaMax * 100)}% da avaliação (tabela permitiria ${formatBRL(capTabela)})`
-            : `✅ Dentro do limite de ${Math.round(cotaMax * 100)}% do valor de avaliação`);
-        document.getElementById("cardEntrada").style.display = "block";
-        document.getElementById("resEntrada").textContent = valAvalInput > 0 ? formatBRL(entradaEstimada) : "R$ 0,00";
-      } else {
-        document.getElementById("lblAvaliacaoCard").textContent = `Teto de referência pela renda (${faixa.nome})`;
-        document.getElementById("resAvaliacaoConsiderada").textContent = formatBRL(tetoAvaliacao);
         document.getElementById("resAvisoCota").innerHTML = renda <= 0
-          ? `Informe a renda bruta mensal para estimar quanto financia pela renda`
-          : (limitadoPorCota
-            ? `ℹ️ Estimativa limitada ao teto de cota (${Math.round(cotaMax * 100)}% de ${formatBRL(tetoAvaliacao)})`
-            : `ℹ️ Estimativa calculada pela capacidade de renda (${faixa.nome})`);
+          ? "Preencha a renda familiar para simular o financiamento"
+          : motivoLimite;
+        document.getElementById("cardEntrada").style.display = "block";
+        document.getElementById("resEntrada").textContent = (renda > 0 && valAvalInput > 0) ? formatBRL(entradaEstimada) : "R$ 0,00";
+      } else {
+        document.getElementById("lblAvaliacaoCard").textContent = `Teto de referência pela renda (${refRenda.faixaNome})`;
+        document.getElementById("resAvaliacaoConsiderada").textContent = formatBRL(tetoFaixa);
+        document.getElementById("resAvisoCota").innerHTML = renda <= 0
+          ? "Informe a renda bruta mensal para estimar quanto financia pela renda"
+          : motivoLimite;
         document.getElementById("cardEntrada").style.display = "none";
       }
 
@@ -987,14 +1047,13 @@
       document.getElementById("resParcela").textContent = formatBRL(parcelaReal);
 
       document.getElementById("boxInvestor").innerHTML = `
-        <strong>Parâmetros Técnicos da Operação:</strong><br/>
-        • Faixa identificada: <strong>${faixa.nome}</strong> (teto ${formatBRL(tetoAvaliacao)})<br/>
-        • Comprometimento máximo de renda (30%): <strong>${formatBRL(parcelaMaxima)}</strong><br/>
-        • Capacidade pura pela renda (${state.sistema}): <strong>${formatBRL(capTabela)}</strong><br/>
-        • Teto de cota (${Math.round(cotaMax * 100)}% do teto/avaliação): <strong>${formatBRL(limiteCota)}</strong><br/>
-        • Prazo aplicado (${prazoEmBranco ? "automático pela idade" : "informado"}): <strong>${prazoEfetivo} meses</strong><br/>
-        • Seguros + Taxa Admin estimados na parcela regular: <strong>${formatBRL(financiamentoFinal > 0 ? (financiamentoFinal * mip) + dfiValor + taxaAdmin : 0)}</strong><br/>
-        • Base de cálculo atualizada em: <strong>${REGRAS.ultimaAtualizacao}</strong>
+        <strong>Parâmetros Técnicos da Simulação:</strong><br/>
+        • Faixa identificada: <strong>${refRenda.faixaNome}</strong> (teto ${formatBRL(tetoFaixa)})<br/>
+        • Capacidade base pela tabela MCMV (420m): <strong>${formatBRL(capRendaBase)}</strong><br/>
+        • Capacidade ajustada ao prazo (${prazoEfetivo}m): <strong>${formatBRL(capRendaAjustada)}</strong><br/>
+        • Teto de cota (${Math.round(cotaMax * 100)}%): <strong>${formatBRL(limiteCotaAvaliacao)}</strong><br/>
+        • Seguros + Taxa Admin na parcela: <strong>${formatBRL(financiamentoFinal > 0 ? (financiamentoFinal * mip) + dfiValor + taxaAdmin : 0)}</strong><br/>
+        • Base de referência: <strong>${REGRAS.ultimaAtualizacao}</strong>
       `;
 
       const linhasTabelaHtml = evoObra.linhas.map(l => `
@@ -1040,7 +1099,7 @@
         `• *Cidade:* ${cidadeInfo.nome}`,
         `• *Tipo:* ${state.tipoImovel === "obra" ? `Na planta / Em obras (${prazoObraMeses} meses)` : "Pronto para morar"}`,
         `• *Renda Familiar:* ${formatBRL(renda)}`,
-        `• *Faixa / Referência:* ${faixa.nome} (${formatBRL(tetoAvaliacao)})`,
+        `• *Faixa / Teto:* ${refRenda.faixaNome} (${formatBRL(tetoFaixa)})`,
         `• *Sistema:* ${state.sistema} (${prazoEfetivo} meses)`,
         `• *Financiamento:* ${formatBRL(financiamentoFinal)}`,
         `• *Subsídio + FGTS:* ${formatBRL(subsidio + fgts)}`,
@@ -1067,14 +1126,7 @@
       });
     }
 
-    async function carregarRegrasExternas() {
-      try {
-        const res = await fetch("./regras-mcmv.json?v=" + Date.now());
-        if (res.ok) {
-          REGRAS = await res.json();
-          document.getElementById("badgeSync").textContent = `Base Caixa: ${REGRAS.ultimaAtualizacao}`;
-        }
-      } catch (e) {}
+    function inicializar() {
       popularCidades();
       calcular();
     }
@@ -1140,7 +1192,7 @@
       }
     });
 
-    carregarRegrasExternas();
+    inicializar();
   </script>
 </body>
 </html>
