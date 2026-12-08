@@ -98,6 +98,28 @@
       white-space: nowrap;
     }
 
+    .aviso-afiliacao {
+      background: var(--accent-bg);
+      border-bottom: 1px solid #f7c97e;
+      padding: 12px 24px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #7c4a03;
+      overflow-wrap: break-word;
+    }
+
+    .aviso-resultado {
+      background: var(--accent-bg);
+      border: 1px solid #f7c97e;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #92400e;
+      margin-bottom: 12px;
+      overflow-wrap: break-word;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -498,6 +520,10 @@
       </div>
     </div>
 
+    <div class="aviso-afiliacao">
+      A Interlar Intermediação Imobiliária LTDA é uma empresa privada de intermediação imobiliária, registrada no CRECI-SP 035408-J. Este simulador não é o site oficial da Caixa Econômica Federal, do programa Minha Casa Minha Vida ou de qualquer órgão governamental. Os valores são estimativas preliminares, sem garantia de aprovação de crédito ou de subsídio.
+    </div>
+
     <div class="grid">
       <!-- COLUNA DE ENTRADA -->
       <div>
@@ -519,8 +545,8 @@
 
         <div class="form-row form-group">
           <div>
-            <label for="nascimento">Data de nascimento</label>
-            <input type="date" id="nascimento" value="" />
+            <label for="idade">Idade (anos)</label>
+            <input type="number" id="idade" value="" placeholder="Ex.: 30" min="18" max="80" />
           </div>
           <div>
             <label for="prazo">Prazo (meses)</label>
@@ -591,6 +617,8 @@
             <span>Financiamento + Subsídio + FGTS</span>
             <strong id="resTotalPoderCompra">R$ 0,00</strong>
           </div>
+
+          <div class="aviso-resultado">Valores simulados, sem garantia de aprovação de crédito ou de subsídio.</div>
 
           <div class="alert-card" id="boxAlertaAvaliacao">
             <div class="label" id="lblAvaliacaoCard">Valor de avaliação considerado</div>
@@ -670,7 +698,7 @@
     <div class="obra-print-section" id="obraPrintSection"></div>
 
     <div class="disclaimer">
-      * Simulação estimativa alinhada às faixas/tetos da tabela MCMV e simulação Caixa (TR e custos extras de escritura/ITBI/registro não inclusos). A aprovação final, o valor exato do financiamento, o subsídio e o seguro habitacional dependem da análise de crédito, documentação, cronograma de obra e engenharia da Caixa Econômica Federal.
+      * Simulação estimativa com base nas faixas e tetos do programa Minha Casa Minha Vida (custos extras de escritura/ITBI/registro não inclusos). A aprovação final, o valor exato do financiamento, o subsídio e o seguro habitacional dependem da análise de crédito, documentação, cronograma de obra e engenharia do banco financiador.
     </div>
   </div>
 
@@ -763,14 +791,10 @@
       input.value = Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function calcularIdade(dataNascStr) {
-      if (!dataNascStr) return null;
-      const hoje = new Date();
-      const nasc = new Date(dataNascStr + "T00:00:00");
-      if (isNaN(nasc.getTime())) return null;
-      let idade = hoje.getFullYear() - nasc.getFullYear();
-      const m = hoje.getMonth() - nasc.getMonth();
-      if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
+    function obterIdade(valorDigitado) {
+      if (valorDigitado === "" || valorDigitado === null || valorDigitado === undefined) return null;
+      const idade = parseInt(valorDigitado, 10);
+      if (isNaN(idade)) return null;
       return Math.max(18, Math.min(80, idade));
     }
 
@@ -860,11 +884,11 @@
       const renda = parseBRL(document.getElementById("renda").value);
       const fgts = parseBRL(document.getElementById("fgts").value);
       const aval = parseBRL(document.getElementById("valorAvaliacao").value);
-      const nasc = document.getElementById("nascimento").value;
+      const idadeDigitada = document.getElementById("idade").value;
       const prazo = document.getElementById("prazo").value;
       const prazoObra = document.getElementById("prazoObra").value;
 
-      if (renda > 0 || fgts > 0 || aval > 0 || nasc !== "" || prazo !== "" || prazoObra !== "" || state.tipoImovel === "obra") {
+      if (renda > 0 || fgts > 0 || aval > 0 || idadeDigitada !== "" || prazo !== "" || prazoObra !== "" || state.tipoImovel === "obra") {
         state.dadosPreenchidos = true;
       }
     }
@@ -902,8 +926,8 @@
       const cidadeInfo = REGRAS.tetosCidades[cidadeKey];
       const renda = parseBRL(document.getElementById("renda").value);
       const fgts = parseBRL(document.getElementById("fgts").value);
-      const nascStr = document.getElementById("nascimento").value;
-      const idade = calcularIdade(nascStr);
+      const idadeStr = document.getElementById("idade").value;
+      const idade = obterIdade(idadeStr);
       const prazoSugeridoIdade = calcularPrazoPorIdade(idade);
       const prazoRaw = parseInt(document.getElementById("prazo").value, 10);
       const prazoEmBranco = isNaN(prazoRaw) || prazoRaw <= 0;
@@ -1151,7 +1175,7 @@
       });
     });
 
-    ["cidade", "nascimento", "prazo", "prazoObra"].forEach(id => {
+    ["cidade", "idade", "prazo", "prazoObra"].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener("change", () => { atualizarStatusPreenchimento(); calcular(); });
       el.addEventListener("input", () => { atualizarStatusPreenchimento(); calcular(); });
