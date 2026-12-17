@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulador de Financiamento Habitacional | Interlar Imóveis</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#005ca9" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Simulador" />
   <style>
     :root {
       --primary: #005ca9;
@@ -67,13 +73,31 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 16px;
     }
 
     @media (max-width: 768px) {
       .header {
-        padding: 14px 16px;
+        padding: 14px 12px;
+        flex-wrap: nowrap;
+        gap: 10px;
       }
+      .header .header-logo { width: 128px; }
+      .header .header-texto h1 { font-size: 0.95rem; }
+      .header .header-texto p { font-size: 0.72rem; }
+    }
+
+    .header-logo {
+      display: block;
+      order: 2;
+      width: 240px;
+      height: auto;
+      flex-shrink: 0;
+    }
+
+    .header-texto {
+      flex: 1;
+      min-width: 0;
     }
 
     .header h1 {
@@ -167,7 +191,7 @@
       padding: 11px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
-      font-size: 0.98rem;
+      font-size: 16px;
       color: var(--text-main);
       background: #fff;
       transition: border-color 0.2s;
@@ -489,7 +513,7 @@
         color: var(--text-muted);
         font-weight: 600;
       }
-      .actions, .toggle-group, .badge-update, .investor-btn { display: none !important; }
+      .header-logo, .actions, .toggle-group, .badge-update, .investor-btn { display: none !important; }
       .investor-box { display: block !important; }
       .grid { grid-template-columns: 1fr 1fr; gap: 16px; }
     }
@@ -514,7 +538,8 @@
     </div>
 
     <div class="header">
-      <div>
+      <img class="header-logo" src="logo-interlar.png" alt="Interlar Imóveis - CRECI 035408J" />
+      <div class="header-texto">
         <h1>Simulador de Financiamento Habitacional</h1>
         <p>Minha Casa Minha Vida • Interlar Imóveis</p>
       </div>
@@ -535,12 +560,12 @@
 
         <div class="form-group">
           <label for="renda">Renda bruta mensal (familiar)</label>
-          <input type="text" id="renda" value="0,00" placeholder="0,00" />
+          <input type="text" inputmode="numeric" id="renda" value="0,00" placeholder="0,00" />
         </div>
 
         <div class="form-group">
           <label for="fgts">Saldo de FGTS para usar (opcional)</label>
-          <input type="text" id="fgts" value="0,00" placeholder="0,00" />
+          <input type="text" inputmode="numeric" id="fgts" value="0,00" placeholder="0,00" />
         </div>
 
         <div class="form-row form-group">
@@ -575,7 +600,7 @@
             <button type="button" class="toggle-btn" data-val="nao">Não</button>
           </div>
           <div id="boxValorAvaliacao" style="margin-top: 10px;">
-            <input type="text" id="valorAvaliacao" value="0,00" placeholder="0,00" />
+            <input type="text" inputmode="numeric" id="valorAvaliacao" value="0,00" placeholder="0,00" />
             <div class="sub-hint">Cota máxima de até <span id="pctCotaTxt">80%</span> da avaliação • limitada à capacidade de renda e teto da faixa</div>
           </div>
           <div class="sub-hint" id="avisoSemImovel" style="display:none; color:#1e40af; font-weight:600;">
@@ -1193,11 +1218,11 @@
       state.acaoConcluida = true;
       document.getElementById("printLogoTag").textContent = "Saldo de Evolução de Obras • Interlar Imóveis";
       document.body.classList.add("printing-obra");
-      window.print();
-      setTimeout(() => {
+      window.addEventListener("afterprint", () => {
         document.body.classList.remove("printing-obra");
         document.getElementById("printLogoTag").textContent = "Simulação de Financiamento • Interlar Imóveis";
-      }, 500);
+      }, { once: true });
+      window.print();
     });
 
     document.getElementById("btnPdf").addEventListener("click", () => {
@@ -1216,6 +1241,10 @@
     });
 
     inicializar();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
   </script>
 </body>
 </html>
