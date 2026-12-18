@@ -2,6 +2,13 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-W6Q9LW5N');</script>
+  <!-- End Google Tag Manager -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Simulador de Financiamento Habitacional | Interlar Imóveis</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -531,6 +538,10 @@
   </style>
 </head>
 <body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-W6Q9LW5N"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
   <div class="container">
     <div class="print-logo">
       <img src="https://cdn-img-src.imobibrasil.app.br/bea4f12367ab9b4ab86ad348f3f2d39ead4d536c/logos/logo_site/202111031607275862.png" alt="Interlar Imóveis" />
@@ -723,7 +734,7 @@
     <div class="obra-print-section" id="obraPrintSection"></div>
 
     <div class="disclaimer">
-      * Simulação estimativa com base nas faixas e tetos do programa Minha Casa Minha Vida (custos extras de escritura/ITBI/registro não inclusos). A aprovação final, o valor exato do financiamento, o subsídio e o seguro habitacional dependem da análise de crédito, documentação, cronograma de obra e engenharia do banco financiador.
+      * Simulação estimativa com base nas faixas e tetos do programa Minha Casa Minha Vida (custos extras de escritura/ITBI/registro não inclusos). A aprovação final, o valor exato do financiamento, o subsídio e o seguro habitacional dependem da análise de crédito, documentação, cronograma de obra e engenharia do banco financiador.<br/>Usamos o Google Analytics para medir o uso do simulador. Os valores que você digita não são enviados para essa medição.
     </div>
   </div>
 
@@ -1241,6 +1252,18 @@
     });
 
     inicializar();
+
+    // Medição (Google Tag Manager): envia só o nome do evento, sem dados do cliente
+    function medir(evento) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: evento });
+    }
+    window.addEventListener("appinstalled", () => medir("app_instalado"));
+    if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
+      medir("app_aberto");
+    }
+    [["btnWhatsapp", "clique_whatsapp"], ["btnPdf", "clique_pdf"], ["btnSaldoEvolucaoObras", "clique_pdf_obra"]]
+      .forEach(([id, evento]) => document.getElementById(id).addEventListener("click", () => medir(evento)));
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js");
